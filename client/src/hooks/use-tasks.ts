@@ -53,6 +53,12 @@ export function useTasks() {
     ));
   };
 
+  const updateTask = (taskId: string, updates: Partial<InsertTask>) => {
+    setTasks(prev => prev.map(task => 
+      task.id === taskId ? { ...task, ...updates } : task
+    ));
+  };
+
   const reorderTasks = (startIndex: number, endIndex: number) => {
     setTasks(prev => {
       const result = Array.from(prev);
@@ -73,6 +79,7 @@ export function useTasks() {
     queuedTasks,
     addTask,
     removeTask,
+    updateTask,
     completeTask,
     reorderTasks,
   };

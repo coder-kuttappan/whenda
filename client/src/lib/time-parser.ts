@@ -41,3 +41,33 @@ export function formatDuration(minutes: number): string {
   
   return `${hours}h ${remainingMinutes}m`;
 }
+
+export function parseDuration(input: string): number {
+  // Remove extra whitespace and convert to lowercase
+  const text = input.trim().toLowerCase();
+  
+  // Patterns for parsing duration
+  const patterns = [
+    /^(\d+)\s*m(?:in(?:utes?)?)?$/,     // "45m", "45 min", "45 minutes"
+    /^(\d+)\s*h(?:our(?:s)?)?$/,        // "1h", "1 hour", "2 hours"
+    /^(\d+)\s*minutes?$/,               // "45 minutes"
+    /^(\d+)\s*mins?$/,                  // "45 mins"
+    /^(\d+)$/,                          // Just a number (assume minutes)
+  ];
+  
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    if (match) {
+      const value = parseInt(match[1], 10);
+      if (value > 0) {
+        // If it's an hour pattern, convert to minutes
+        if (pattern.source.includes('h')) {
+          return value * 60;
+        }
+        return value;
+      }
+    }
+  }
+  
+  return 0; // Return 0 if no valid duration found
+}

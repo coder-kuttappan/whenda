@@ -12,6 +12,7 @@ export default function Timer() {
     queuedTasks,
     addTask,
     removeTask,
+    updateTask,
     completeTask,
   } = useTasks();
 
@@ -70,6 +71,7 @@ export default function Timer() {
         <TaskQueue 
           tasks={queuedTasks} 
           onRemoveTask={removeTask}
+          onUpdateTask={updateTask}
         />
 
         {/* Transition Modal */}
