@@ -45,32 +45,30 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
       const initialDuration = task.duration * 60;
       setCurrentTimerDuration(initialDuration);
       timer.reset();
-      setShouldShowPlayButton(!task.isBreak && !autoStart); // Show play button only for non-break tasks that shouldn't auto-start
+      
+      // Use queueMicrotask to avoid state updates during render
+      queueMicrotask(() => {
+        setShouldShowPlayButton(!task.isBreak && !autoStart);
+      });
     }
   }, [task?.id, task?.title, autoStart]);
 
-  // Separate effect for auto-starting break tasks
+  // Auto-start logic for both break tasks and regular tasks with autoStart flag
   useEffect(() => {
-    if (task?.isBreak) {
+    if (!task) return;
+    
+    const shouldAutoStart = task.isBreak || autoStart;
+    if (shouldAutoStart) {
+      console.log('Auto-starting task:', task.title, 'isBreak:', task.isBreak, 'autoStart:', autoStart);
       const timeoutId = setTimeout(() => {
         timer.start();
-        setShouldShowPlayButton(false);
-      }, 100);
-      return () => clearTimeout(timeoutId);
-    }
-  }, [task?.isBreak, task?.id]);
-
-  // Separate effect for auto-starting regular tasks when autoStart is true
-  useEffect(() => {
-    if (task && !task.isBreak && autoStart) {
-      console.log('Auto-starting regular task:', task.title);
-      const timeoutId = setTimeout(() => {
-        timer.start();
-        setShouldShowPlayButton(false);
+        queueMicrotask(() => {
+          setShouldShowPlayButton(false);
+        });
       }, 200);
       return () => clearTimeout(timeoutId);
     }
-  }, [autoStart, task?.id, task?.isBreak]);
+  }, [task?.id, task?.isBreak, autoStart, timer]);
 
   // Handle extend amount from transition modal
   useEffect(() => {
