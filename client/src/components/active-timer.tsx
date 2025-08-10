@@ -44,7 +44,14 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
       const initialDuration = task.duration * 60;
       setCurrentTimerDuration(initialDuration);
       timer.reset();
-      setShouldShowPlayButton(true); // Always show play button when task changes
+      
+      if (task.isBreak) {
+        // Auto-start break tasks immediately
+        timer.start();
+        setShouldShowPlayButton(false);
+      } else {
+        setShouldShowPlayButton(true); // Show play button for regular tasks
+      }
     }
   }, [task?.id, task?.title]);
 
@@ -332,38 +339,14 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
         {/* Control Buttons - different for break tasks */}
         <div className="flex justify-center gap-2 max-w-xs mx-auto">
           {isBreakTask ? (
-            // Break task controls - only play/pause and end break
-            <>
-              {(shouldShowPlayButton || timer.isPaused || !timer.isRunning) ? (
-                <Button
-                  onClick={() => {
-                    timer.start();
-                    setShouldShowPlayButton(false);
-                  }}
-                  size="sm"
-                  className="px-3 py-1.5 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-xs"
-                >
-                  <Play className="w-3 h-3 mr-1" />
-                  Resume
-                </Button>
-              ) : (
-                <Button
-                  onClick={timer.pause}
-                  size="sm"
-                  className="px-3 py-1.5 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-xs"
-                >
-                  <Pause className="w-3 h-3 mr-1" />
-                  Pause
-                </Button>
-              )}
-              <Button
-                onClick={onSkipTask}
-                className="px-3 py-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-xs"
-              >
-                <SkipForward className="w-3 h-3 mr-1" />
-                End Break
-              </Button>
-            </>
+            // Break task controls - only end break
+            <Button
+              onClick={onSkipTask}
+              className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+            >
+              <SkipForward className="w-4 h-4 mr-2" />
+              End Break
+            </Button>
           ) : (
             // Regular task controls
             <>
