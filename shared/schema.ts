@@ -6,6 +6,7 @@ export const taskSchema = z.object({
   duration: z.number().min(1, "Duration must be at least 1 minute"),
   completed: z.boolean().default(false),
   skippedCount: z.number().default(0),
+  isBreak: z.boolean().default(false),
   createdAt: z.date().default(() => new Date()),
 });
 
@@ -13,6 +14,7 @@ export const insertTaskSchema = taskSchema.omit({
   id: true,
   completed: true,
   skippedCount: true,
+  isBreak: true,
   createdAt: true,
 });
 

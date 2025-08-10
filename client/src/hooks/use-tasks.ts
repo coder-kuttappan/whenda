@@ -39,6 +39,7 @@ export function useTasks() {
       id: nanoid(),
       completed: false,
       skippedCount: 0,
+      isBreak: false,
       createdAt: new Date(),
     };
     setTasks(prev => [...prev, newTask]);
@@ -151,6 +152,32 @@ export function useTasks() {
   const currentTask = activeTasks[0] || null;
   const queuedTasks = activeTasks.slice(1);
 
+  const createBreakTask = (minutes: number) => {
+    const breakTask = {
+      id: nanoid(),
+      title: "Break Time",
+      duration: minutes,
+      completed: false,
+      skippedCount: 0,
+      isBreak: true,
+      createdAt: new Date(),
+    };
+    
+    setTasks(prev => {
+      const activeTasks = prev.filter(task => !task.completed);
+      const completedTasks = prev.filter(task => task.completed);
+      const currentTask = activeTasks[0];
+      const otherTasks = activeTasks.slice(1);
+      
+      // Add break as new current task, move old current to front of queue
+      if (currentTask) {
+        return [breakTask, currentTask, ...otherTasks, ...completedTasks];
+      } else {
+        return [breakTask, ...otherTasks, ...completedTasks];
+      }
+    });
+  };
+
   return {
     tasks,
     activeTasks,
@@ -164,5 +191,6 @@ export function useTasks() {
     skipCurrentTask,
     moveTaskToActive,
     copyQueueAsMarkdown,
+    createBreakTask,
   };
 }

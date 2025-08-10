@@ -255,8 +255,10 @@ export function TaskQueue({ tasks, onRemoveTask, onUpdateTask, onReorderTasks, o
       const cleanLine = line
         .replace(/^[-*+•]\s*/, '') // Remove bullet points
         .replace(/^\d+\.\s*/, '') // Remove numbered lists
-        .replace(/^-\s*\[\s*\]\s*/, '') // Remove unchecked checkboxes
-        .replace(/^-\s*\[x\]\s*/i, '') // Remove checked checkboxes
+        .replace(/^-\s*\[\s*\]\s*/, '') // Remove unchecked checkboxes "- [ ]"
+        .replace(/^-\s*\[x\]\s*/i, '') // Remove checked checkboxes "- [x]"
+        .replace(/^\[\s*\]\s*/, '') // Remove standalone checkboxes "[ ]"
+        .replace(/^\[x\]\s*/i, '') // Remove standalone checked "[ x ]"
         .trim();
       
       if (cleanLine) {

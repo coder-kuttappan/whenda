@@ -18,6 +18,7 @@ export default function Timer() {
     skipCurrentTask,
     moveTaskToActive,
     copyQueueAsMarkdown,
+    createBreakTask,
   } = useTasks();
 
   const [showTransition, setShowTransition] = useState(false);
@@ -87,6 +88,11 @@ export default function Timer() {
           nextTask={queuedTasks[0] || null}
           onExtendTimer={handleExtendTimer}
           onProceedToNext={handleProceedToNext}
+          onPause={() => setShowTransition(false)}
+          onTakeBreak={(minutes) => {
+            createBreakTask(minutes);
+            setShowTransition(false);
+          }}
         />
       </div>
     </div>

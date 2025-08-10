@@ -10,6 +10,8 @@ interface TransitionModalProps {
   nextTask: Task | null;
   onExtendTimer: (minutes: number) => void;
   onProceedToNext: () => void;
+  onPause: () => void;
+  onTakeBreak: (minutes: number) => void;
 }
 
 export function TransitionModal({
@@ -18,6 +20,8 @@ export function TransitionModal({
   nextTask,
   onExtendTimer,
   onProceedToNext,
+  onPause,
+  onTakeBreak,
 }: TransitionModalProps) {
   const [countdown, setCountdown] = useState(5);
 
@@ -59,28 +63,56 @@ export function TransitionModal({
         {/* Countdown */}
         <div className="text-6xl font-bold text-primary mb-6">{countdown}</div>
 
-        {/* Extension Options */}
-        <div className="mb-6">
-          <p className="text-sm text-gray-600 mb-3">Need more time? Extend current task:</p>
+        {/* Main Actions */}
+        <div className="mb-6 space-y-4">
           <div className="flex justify-center gap-2">
             <Button
-              onClick={() => handleExtend(5)}
-              className="px-4 py-2 bg-accent text-white rounded-lg hover:bg-yellow-600 transition-colors text-sm"
+              onClick={onPause}
+              variant="outline"
+              className="px-6 py-2"
             >
-              +5 min
+              Pause
             </Button>
             <Button
-              onClick={() => handleExtend(10)}
-              className="px-4 py-2 bg-accent text-white rounded-lg hover:bg-yellow-600 transition-colors text-sm"
+              onClick={() => onTakeBreak(5)}
+              className="px-6 py-2 bg-green-600 text-white hover:bg-green-700"
             >
-              +10 min
+              Take a Break (5min)
             </Button>
             <Button
-              onClick={() => handleExtend(15)}
-              className="px-4 py-2 bg-accent text-white rounded-lg hover:bg-yellow-600 transition-colors text-sm"
+              onClick={onProceedToNext}
+              className="px-6 py-2 bg-blue-600 text-white hover:bg-blue-700"
             >
-              +15 min
+              Continue
             </Button>
+          </div>
+          
+          {/* Extension Options */}
+          <div>
+            <p className="text-sm text-gray-600 mb-3">Need more time? Extend current task:</p>
+            <div className="flex justify-center gap-2">
+              <Button
+                onClick={() => handleExtend(5)}
+                variant="outline"
+                size="sm"
+              >
+                +5 min
+              </Button>
+              <Button
+                onClick={() => handleExtend(10)}
+                variant="outline"
+                size="sm"
+              >
+                +10 min
+              </Button>
+              <Button
+                onClick={() => handleExtend(15)}
+                variant="outline"
+                size="sm"
+              >
+                +15 min
+              </Button>
+            </div>
           </div>
         </div>
 

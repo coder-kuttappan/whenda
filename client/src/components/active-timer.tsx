@@ -31,8 +31,11 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
 
   useEffect(() => {
     if (task) {
-      timer.reset();
-      timer.start();
+      // Use setTimeout to avoid React warning about state updates during render
+      setTimeout(() => {
+        timer.reset();
+        timer.start();
+      }, 0);
     }
   }, [task?.id]);
 
@@ -84,6 +87,24 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
     }
   };
 
+  const formatTimeDisplay = (timeInSeconds: number, isCountingUp: boolean = false) => {
+    if (isCountingUp && timeInSeconds <= 0) {
+      // Show positive count-up time with + prefix
+      const absSeconds = Math.abs(timeInSeconds);
+      const minutes = Math.floor(absSeconds / 60);
+      const seconds = absSeconds % 60;
+      return `+${minutes}:${seconds.toString().padStart(2, '0')}`;
+    } else {
+      // Normal countdown or positive time
+      return formatTime(timeInSeconds);
+    }
+  };
+
+  const isBreakTask = task?.isBreak || false;
+  const timerColor = isBreakTask ? "#10B981" : "#2563EB"; // Green for breaks, blue for tasks
+  const displayTime = formatTimeDisplay(timer.timeRemaining, timer.isCountingUp);
+  const timeTextColor = timer.isCountingUp ? "text-orange-600" : (isBreakTask ? "text-green-900" : "text-gray-900");
+
 
 
   if (!task) {
@@ -130,12 +151,12 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
                 cx="100"
                 cy="100"
                 r="85"
-                stroke="#2563EB"
+                stroke={timerColor}
                 strokeWidth="8"
                 fill="none"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
+                strokeDashoffset={timer.isCountingUp ? 0 : strokeDashoffset}
                 className="transition-all duration-1000 linear"
               />
             </svg>
@@ -157,14 +178,14 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
                   />
                 ) : (
                   <div 
-                    className="text-4xl font-bold text-gray-900 cursor-pointer hover:text-blue-600 transition-colors"
+                    className={`text-4xl font-bold ${timeTextColor} cursor-pointer hover:text-blue-600 transition-colors`}
                     onClick={handleTimerClick}
                   >
-                    {formatTime(timer.timeRemaining)}
+                    {displayTime}
                   </div>
                 )}
                 <div className="text-sm text-gray-500 mt-1">
-                  {isEditing ? 'minutes' : 'remaining'}
+                  {isEditing ? 'minutes' : (timer.isCountingUp ? 'overtime' : (isBreakTask ? 'break time' : 'remaining'))}
                 </div>
                 {/* Play button when timer is paused or not running */}
                 {!isEditing && (timer.isPaused || !timer.isRunning) && (

@@ -11,6 +11,7 @@ export function useTimer({ initialDuration, onComplete, onTick }: UseTimerProps)
   const [timeRemaining, setTimeRemaining] = useState(initialDuration);
   const [isRunning, setIsRunning] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [isCountingUp, setIsCountingUp] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const start = useCallback(() => {
@@ -33,6 +34,7 @@ export function useTimer({ initialDuration, onComplete, onTick }: UseTimerProps)
   const reset = useCallback(() => {
     setIsRunning(false);
     setIsPaused(false);
+    setIsCountingUp(false);
     setTimeRemaining(initialDuration);
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
@@ -46,24 +48,32 @@ export function useTimer({ initialDuration, onComplete, onTick }: UseTimerProps)
 
   // Timer logic
   useEffect(() => {
-    if (isRunning && !isPaused && timeRemaining > 0) {
+    if (isRunning && !isPaused) {
       intervalRef.current = setInterval(() => {
         setTimeRemaining(prev => {
-          const newTime = prev - 1;
-          if (newTime <= 0) {
-            setIsRunning(false);
-            audioManager.playCompletionSound();
-            onComplete();
-            return 0;
+          if (!isCountingUp && prev > 0) {
+            // Normal countdown
+            const newTime = prev - 1;
+            if (newTime <= 0) {
+              audioManager.playCompletionSound();
+              onComplete();
+              setIsCountingUp(true); // Start counting up after completion
+              return 0;
+            }
+            
+            // Play tick sound every minute for the last 5 minutes
+            if (newTime <= 300 && newTime % 60 === 0) {
+              audioManager.playTickSound();
+            }
+            
+            onTick?.();
+            return newTime;
+          } else if (isCountingUp) {
+            // Count up mode (negative numbers represent overtime)
+            onTick?.();
+            return prev - 1; // Continue going negative
           }
-          
-          // Play tick sound every minute for the last 5 minutes
-          if (newTime <= 300 && newTime % 60 === 0) {
-            audioManager.playTickSound();
-          }
-          
-          onTick?.();
-          return newTime;
+          return prev;
         });
       }, 1000);
     } else if (intervalRef.current) {
@@ -76,7 +86,7 @@ export function useTimer({ initialDuration, onComplete, onTick }: UseTimerProps)
         clearInterval(intervalRef.current);
       }
     };
-  }, [isRunning, isPaused, timeRemaining, onComplete, onTick]);
+  }, [isRunning, isPaused, isCountingUp, onComplete, onTick]);
 
   // Reset when initialDuration changes
   useEffect(() => {
@@ -89,6 +99,7 @@ export function useTimer({ initialDuration, onComplete, onTick }: UseTimerProps)
     timeRemaining,
     isRunning,
     isPaused,
+    isCountingUp,
     progress,
     start,
     pause,
