@@ -113,7 +113,7 @@ export function TransitionModal({
             </div>
           ) : (
             <div>
-              <h2 className="text-xl font-semibold text-gray-900 mb-2">Task Complete!</h2>
+              <h2 className="text-xl font-semibold text-gray-900 mb-2">Time Up!</h2>
               <p className="text-gray-600 mb-2">"{currentTask?.title}"</p>
               
               {isCountingUp ? (
@@ -142,59 +142,31 @@ export function TransitionModal({
         </div>
 
         {/* Main Actions */}
-        <div className="mb-6 space-y-4">
-          <div className="flex justify-center gap-2">
-            <Button
-              onClick={onPause}
-              variant="outline"
-              className="px-6 py-2"
-            >
-              Pause
-            </Button>
-            {!isBreakTask && (
-              <Button
-                onClick={() => onTakeBreak(5)}
-                className="px-6 py-2 bg-green-600 text-white hover:bg-green-700"
-              >
-                Take a Break (5min)
-              </Button>
-            )}
+        {isBreakTask ? (
+          <div className="flex justify-center gap-4 mb-6">
             <Button
               onClick={onProceedToNext}
-              className="px-6 py-2 bg-blue-600 text-white hover:bg-blue-700"
+              className="px-8 py-3 bg-blue-600 text-white hover:bg-blue-700 rounded-lg"
             >
-              {isBreakTask ? 'Start Next Task' : 'Continue'}
+              Start Next Task
             </Button>
           </div>
-          
-          {/* Extension Options */}
-          <div>
-            <p className="text-sm text-gray-600 mb-3">Need more time? Extend current task:</p>
-            <div className="flex justify-center gap-2">
-              <Button
-                onClick={() => handleExtend(5)}
-                variant="outline"
-                size="sm"
-              >
-                +5 min
-              </Button>
-              <Button
-                onClick={() => handleExtend(10)}
-                variant="outline"
-                size="sm"
-              >
-                +10 min
-              </Button>
-              <Button
-                onClick={() => handleExtend(15)}
-                variant="outline"
-                size="sm"
-              >
-                +15 min
-              </Button>
-            </div>
+        ) : (
+          <div className="flex justify-center gap-4 mb-6">
+            <Button
+              onClick={() => onTakeBreak(0)} // 0 means open-ended break
+              className="px-8 py-3 bg-green-600 text-white hover:bg-green-700 rounded-lg"
+            >
+              Break
+            </Button>
+            <Button
+              onClick={onProceedToNext}
+              className="px-8 py-3 bg-blue-600 text-white hover:bg-blue-700 rounded-lg"
+            >
+              Next
+            </Button>
           </div>
-        </div>
+        )}
 
         {/* Next Task Preview */}
         {nextTask ? (

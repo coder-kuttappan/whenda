@@ -172,8 +172,8 @@ export function useTasks() {
   const createBreakTask = (minutes: number) => {
     const breakTask = {
       id: nanoid(),
-      title: "Break Time",
-      duration: minutes,
+      title: "Break",
+      duration: minutes === 0 ? 1 : minutes, // Use 1 as placeholder for open-ended breaks
       completed: false,
       skippedCount: 0,
       isBreak: true,

@@ -151,8 +151,21 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
 
   const isBreakTask = task?.isBreak || false;
   const timerColor = isBreakTask ? "#10B981" : "#2563EB"; // Green for breaks, blue for tasks
-  const displayTime = formatTimeDisplay(timer.timeRemaining, timer.isCountingUp);
-  const timeTextColor = timer.isCountingUp ? "text-orange-600" : (isBreakTask ? "text-green-900" : "text-gray-900");
+  
+  // For break tasks, show count-up time from start
+  const displayTime = isBreakTask && task ? 
+    formatBreakTime(timer.timeRemaining, task.duration * 60) : 
+    formatTimeDisplay(timer.timeRemaining, timer.isCountingUp);
+    
+  const timeTextColor = timer.isCountingUp ? "text-orange-600" : (isBreakTask ? "text-green-700" : "text-gray-900");
+
+  // Format break time as count-up
+  function formatBreakTime(timeRemaining: number, originalDuration: number) {
+    const elapsed = originalDuration - timeRemaining;
+    const minutes = Math.floor(Math.abs(elapsed) / 60);
+    const seconds = Math.abs(elapsed) % 60;
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  }
 
 
 
@@ -168,10 +181,17 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
   }
 
   const circumference = 2 * Math.PI * 85;
-  // Calculate progress based on time remaining vs our tracked current timer duration
-  const currentTimeRemaining = Math.max(timer.timeRemaining, 0);
-  const progress = currentTimerDuration > 0 ? (currentTimeRemaining / currentTimerDuration) : 1;
-  const strokeDashoffset = circumference * (1 - Math.min(progress, 1));
+  
+  let strokeDashoffset;
+  if (isBreakTask) {
+    // For break tasks, show full green circle (no depletion)
+    strokeDashoffset = 0;
+  } else {
+    // Calculate progress based on time remaining vs our tracked current timer duration
+    const currentTimeRemaining = Math.max(timer.timeRemaining, 0);
+    const progress = currentTimerDuration > 0 ? (currentTimeRemaining / currentTimerDuration) : 1;
+    strokeDashoffset = circumference * (1 - Math.min(progress, 1));
+  }
 
   return (
     <div className={`bg-white rounded-xl shadow-lg border border-gray-200 p-6 mb-6 relative ${isShaking ? 'animate-pulse' : ''} ${className}`}>
@@ -309,56 +329,89 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
           </Button>
         </div>
 
-        {/* Control Buttons - smaller and more compact */}
+        {/* Control Buttons - different for break tasks */}
         <div className="flex justify-center gap-2 max-w-xs mx-auto">
-          {(shouldShowPlayButton || timer.isPaused || !timer.isRunning) ? (
-            <Button
-              onClick={() => {
-                console.log('Play button clicked, timer state:', { 
-                  isRunning: timer.isRunning, 
-                  isPaused: timer.isPaused, 
-                  timeRemaining: timer.timeRemaining 
-                });
-                timer.start();
-                setShouldShowPlayButton(false);
-              }}
-              size="sm"
-              className="px-3 py-1.5 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-xs"
-            >
-              <Play className="w-3 h-3 mr-1" />
-              Play
-            </Button>
+          {isBreakTask ? (
+            // Break task controls - only play/pause and end break
+            <>
+              {(shouldShowPlayButton || timer.isPaused || !timer.isRunning) ? (
+                <Button
+                  onClick={() => {
+                    timer.start();
+                    setShouldShowPlayButton(false);
+                  }}
+                  size="sm"
+                  className="px-3 py-1.5 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-xs"
+                >
+                  <Play className="w-3 h-3 mr-1" />
+                  Resume
+                </Button>
+              ) : (
+                <Button
+                  onClick={timer.pause}
+                  size="sm"
+                  className="px-3 py-1.5 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-xs"
+                >
+                  <Pause className="w-3 h-3 mr-1" />
+                  Pause
+                </Button>
+              )}
+              <Button
+                onClick={onSkipTask}
+                className="px-3 py-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-xs"
+              >
+                <SkipForward className="w-3 h-3 mr-1" />
+                End Break
+              </Button>
+            </>
           ) : (
-            <Button
-              onClick={timer.pause}
-              size="sm"
-              className="px-3 py-1.5 bg-secondary text-white rounded-md hover:bg-blue-700 transition-colors text-xs"
-            >
-              <Pause className="w-3 h-3 mr-1" />
-              Pause
-            </Button>
+            // Regular task controls
+            <>
+              {(shouldShowPlayButton || timer.isPaused || !timer.isRunning) ? (
+                <Button
+                  onClick={() => {
+                    timer.start();
+                    setShouldShowPlayButton(false);
+                  }}
+                  size="sm"
+                  className="px-3 py-1.5 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-xs"
+                >
+                  <Play className="w-3 h-3 mr-1" />
+                  Play
+                </Button>
+              ) : (
+                <Button
+                  onClick={timer.pause}
+                  size="sm"
+                  className="px-3 py-1.5 bg-secondary text-white rounded-md hover:bg-blue-700 transition-colors text-xs"
+                >
+                  <Pause className="w-3 h-3 mr-1" />
+                  Pause
+                </Button>
+              )}
+              <Button
+                onClick={() => {
+                  timer.reset();
+                  setShouldShowPlayButton(true);
+                }}
+                variant="secondary"
+                size="sm"
+                className="px-3 py-1.5 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors text-xs"
+              >
+                <RotateCcw className="w-3 h-3 mr-1" />
+                Reset
+              </Button>
+              <Button
+                onClick={onSkipTask}
+                variant="destructive"
+                size="sm"
+                className="px-3 py-1.5 bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors text-xs"
+              >
+                <SkipForward className="w-3 h-3 mr-1" />
+                Later
+              </Button>
+            </>
           )}
-          <Button
-            onClick={() => {
-              timer.reset();
-              setShouldShowPlayButton(true);
-            }}
-            variant="secondary"
-            size="sm"
-            className="px-3 py-1.5 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors text-xs"
-          >
-            <RotateCcw className="w-3 h-3 mr-1" />
-            Reset
-          </Button>
-          <Button
-            onClick={onSkipTask}
-            variant="destructive"
-            size="sm"
-            className="px-3 py-1.5 bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors text-xs"
-          >
-            <SkipForward className="w-3 h-3 mr-1" />
-            Later
-          </Button>
         </div>
       </div>
     </div>

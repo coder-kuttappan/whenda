@@ -24,7 +24,7 @@ export default function Timer() {
 
   const [showTransition, setShowTransition] = useState(false);
   const [extendAmount, setExtendAmount] = useState(0);
-  const [autoPlay, setAutoPlay] = useState(false);
+  const [autoPlay, setAutoPlay] = useState(false); // Default to false so users see micro break
   const [breakStartTime, setBreakStartTime] = useState<Date | null>(null);
 
   const handleAddTask = (task: InsertTask) => {
@@ -110,7 +110,7 @@ export default function Timer() {
           onProceedToNext={handleProceedToNext}
           onPause={() => setShowTransition(false)}
           onTakeBreak={(minutes) => {
-            createBreakTask(minutes);
+            createBreakTask(minutes === 0 ? 0 : minutes); // 0 = open-ended break
             setBreakStartTime(new Date());
             setShowTransition(false);
           }}
