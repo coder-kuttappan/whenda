@@ -99,12 +99,17 @@ export function useTasks() {
   };
 
   const moveTaskToActive = (taskId: string, currentTimeRemaining?: number) => {
+    console.log("moveTaskToActive called with taskId:", taskId);
     setTasks(prev => {
+      console.log("Previous tasks:", prev.map(t => ({ id: t.id, title: t.title, completed: t.completed })));
       const activeTasks = prev.filter(task => !task.completed);
       const currentTask = activeTasks[0];
       const taskToMove = prev.find(task => task.id === taskId);
       
+      console.log("Current task:", currentTask?.id, "Task to move:", taskToMove?.id);
+      
       if (!taskToMove || taskToMove.id === currentTask?.id) {
+        console.log("No movement needed");
         return prev;
       }
       
@@ -133,6 +138,7 @@ export function useTasks() {
       }
       result.push(...otherActiveTasks, ...completedTasks);
       
+      console.log("New task order:", result.map(t => ({ id: t.id, title: t.title, completed: t.completed })));
       return result;
     });
   };

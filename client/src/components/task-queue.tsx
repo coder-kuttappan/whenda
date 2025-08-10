@@ -148,9 +148,10 @@ function SortableTaskItem({
           <Button
             variant="ghost"
             size="sm"
-            onMouseDown={(e) => {
+            onClick={(e) => {
               e.stopPropagation();
               e.preventDefault();
+              console.log("Task queue play button clicked for:", task.id);
               onMoveToActive(task.id);
             }}
             className="text-gray-400 hover:text-green-500 transition-colors p-1"
