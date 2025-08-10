@@ -109,9 +109,10 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
             onClick={() => timer.extend(-5)}
             size="sm"
             variant="outline"
-            className="w-8 h-8 p-0 mr-4 bg-red-50 border-red-200 text-red-600 hover:bg-red-100 transition-colors rounded-full"
+            className="px-2 py-1 mr-4 bg-red-50 border-red-200 text-red-600 hover:bg-red-100 transition-colors rounded-full text-xs"
           >
-            <Minus className="w-3 h-3" />
+            <Minus className="w-2 h-2 mr-1" />
+            5
           </Button>
 
           {/* Timer circle */}
@@ -185,9 +186,10 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
             onClick={() => timer.extend(5)}
             size="sm"
             variant="outline"
-            className="w-8 h-8 p-0 ml-4 bg-green-50 border-green-200 text-green-600 hover:bg-green-100 transition-colors rounded-full"
+            className="px-2 py-1 ml-4 bg-green-50 border-green-200 text-green-600 hover:bg-green-100 transition-colors rounded-full text-xs"
           >
-            <Plus className="w-3 h-3" />
+            <Plus className="w-2 h-2 mr-1" />
+            5
           </Button>
         </div>
 
