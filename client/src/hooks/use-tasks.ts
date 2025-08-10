@@ -63,10 +63,20 @@ export function useTasks() {
 
   const reorderTasks = (startIndex: number, endIndex: number) => {
     setTasks(prev => {
-      const result = Array.from(prev);
-      const [removed] = result.splice(startIndex, 1);
-      result.splice(endIndex, 0, removed);
-      return result;
+      const activeTasks = prev.filter(task => !task.completed);
+      const completedTasks = prev.filter(task => task.completed);
+      const currentTask = activeTasks[0];
+      const queuedTasks = activeTasks.slice(1);
+      
+      // Reorder only the queued tasks
+      const reorderedQueue = Array.from(queuedTasks);
+      const [removed] = reorderedQueue.splice(startIndex, 1);
+      reorderedQueue.splice(endIndex, 0, removed);
+      
+      // Rebuild the full task list
+      return currentTask 
+        ? [currentTask, ...reorderedQueue, ...completedTasks]
+        : [...reorderedQueue, ...completedTasks];
     });
   };
 

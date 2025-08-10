@@ -292,7 +292,7 @@ export function TaskQueue({ tasks, onRemoveTask, onUpdateTask, onReorderTasks, o
               className="flex items-center gap-2"
             >
               <Plus size={14} />
-              Paste Tasks
+              Add Tasks
             </Button>
           </div>
         </div>
@@ -301,7 +301,7 @@ export function TaskQueue({ tasks, onRemoveTask, onUpdateTask, onReorderTasks, o
           <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-3">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Paste tasks (markdown, bullets, or line-by-line):
+                Write or paste tasks (markdown, bullets, or line-by-line):
               </label>
               <textarea
                 value={pasteText}
@@ -357,7 +357,7 @@ export function TaskQueue({ tasks, onRemoveTask, onUpdateTask, onReorderTasks, o
             className="flex items-center gap-2"
           >
             <Plus size={14} />
-            Paste
+            Add Tasks
           </Button>
           <Button
             variant="outline"
@@ -375,7 +375,7 @@ export function TaskQueue({ tasks, onRemoveTask, onUpdateTask, onReorderTasks, o
         <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-3 mb-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Paste tasks (markdown, bullets, or line-by-line):
+              Write or paste tasks (markdown, bullets, or line-by-line):
             </label>
             <textarea
               value={pasteText}
