@@ -75,6 +75,10 @@ export function useTasks() {
     ));
   };
 
+  const updateTaskTitle = (id: string, title: string) => {
+    updateTask(id, { title });
+  };
+
   const reorderTasks = (startIndex: number, endIndex: number) => {
     setTasks(prev => {
       const activeTasks = prev.filter(task => !task.completed);
@@ -199,6 +203,7 @@ export function useTasks() {
     addTask,
     removeTask,
     updateTask,
+    updateTaskTitle,
     completeTask,
     reorderTasks,
     skipCurrentTask,

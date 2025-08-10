@@ -13,6 +13,7 @@ export default function Timer() {
     addTask,
     removeTask,
     updateTask,
+    updateTaskTitle,
     completeTask,
     reorderTasks,
     skipCurrentTask,
@@ -85,6 +86,7 @@ export default function Timer() {
           onTaskComplete={handleTaskComplete}
           onSkipTask={handleSkipTask}
           onRemoveTask={removeTask}
+          onUpdateTaskTitle={updateTaskTitle}
           extendAmount={extendAmount}
         />
 

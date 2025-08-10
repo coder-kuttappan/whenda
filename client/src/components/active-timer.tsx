@@ -10,16 +10,20 @@ interface ActiveTimerProps {
   onTaskComplete: () => void;
   onSkipTask: () => void;
   onRemoveTask?: (taskId: string) => void;
+  onUpdateTaskTitle?: (taskId: string, title: string) => void;
   extendAmount?: number;
   className?: string;
 }
 
-export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, extendAmount, className }: ActiveTimerProps) {
+export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, onUpdateTaskTitle, extendAmount, className }: ActiveTimerProps) {
   const [isShaking, setIsShaking] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState("");
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [titleValue, setTitleValue] = useState("");
   const svgRef = useRef<SVGSVGElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
 
   const timer = useTimer({
     initialDuration: task ? task.duration * 60 : 0,
@@ -30,17 +34,22 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, ex
     },
   });
 
+  // Reset timer and show play button when task changes or duration is manually changed
+  const [shouldShowPlayButton, setShouldShowPlayButton] = useState(false);
+
   useEffect(() => {
     if (task) {
+      setTitleValue(task.title);
       timer.reset();
-      // Don't auto-start, let user click play
+      setShouldShowPlayButton(true); // Always show play button when task changes
     }
-  }, [task?.id]);
+  }, [task?.id, task?.title]);
 
   // Handle extend amount from transition modal
   useEffect(() => {
     if (extendAmount && extendAmount !== 0) {
       timer.extend(extendAmount);
+      setShouldShowPlayButton(true); // Show play button after extending
     }
   }, [extendAmount, timer]);
 
@@ -50,6 +59,7 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, ex
       setIsEditing(true);
       setEditValue(Math.floor(timer.timeRemaining / 60).toString());
       timer.pause();
+      setShouldShowPlayButton(true);
     }
   };
 
@@ -70,10 +80,45 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, ex
         const originalDuration = task.duration;
         const difference = minutes - originalDuration;
         timer.extend(difference);
-        timer.start();
+        // Don't auto-start, show play button instead
+        setShouldShowPlayButton(true);
       }
     }
     setIsEditing(false);
+  };
+
+  // Title editing functions
+  const handleTitleClick = () => {
+    if (!isEditingTitle && task) {
+      setIsEditingTitle(true);
+      setTitleValue(task.title);
+    }
+  };
+
+  useEffect(() => {
+    if (isEditingTitle && titleInputRef.current) {
+      titleInputRef.current.focus();
+      titleInputRef.current.select();
+    }
+  }, [isEditingTitle]);
+
+  const handleTitleSubmit = () => {
+    if (task && titleValue.trim() !== "") {
+      // Update the task title using the prop function
+      if (onUpdateTaskTitle) {
+        onUpdateTaskTitle(task.id, titleValue.trim());
+      }
+    }
+    setIsEditingTitle(false);
+  };
+
+  const handleTitleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleTitleSubmit();
+    } else if (e.key === 'Escape') {
+      setIsEditingTitle(false);
+      setTitleValue(task?.title || "");
+    }
   };
 
   const handleEditKeyPress = (e: React.KeyboardEvent) => {
@@ -81,7 +126,7 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, ex
       handleEditSubmit();
     } else if (e.key === 'Escape') {
       setIsEditing(false);
-      timer.resume();
+      // Don't resume automatically
     }
   };
 
@@ -117,18 +162,55 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, ex
   }
 
   const circumference = 2 * Math.PI * 85;
-  // Calculate progress based on time remaining vs initial duration
-  const progress = task ? (timer.timeRemaining / (task.duration * 60)) : 0;
+  // Calculate progress based on time remaining - always start full and deplete
+  const currentDuration = Math.max(timer.timeRemaining, 0);
+  const totalDuration = task ? task.duration * 60 : 0;
+  const maxDuration = Math.max(currentDuration, totalDuration);
+  const progress = maxDuration > 0 ? (currentDuration / maxDuration) : 0;
   const strokeDashoffset = circumference * (1 - progress);
 
   return (
-    <div className={`bg-white rounded-xl shadow-lg border border-gray-200 p-8 mb-6 relative ${isShaking ? 'animate-pulse' : ''} ${className}`}>
+    <div className={`bg-white rounded-xl shadow-lg border border-gray-200 p-6 mb-6 relative ${isShaking ? 'animate-pulse' : ''} ${className}`}>
+      {/* Task Title with Delete Button */}
+      <div className="flex items-center justify-between mb-4">
+        {isEditingTitle ? (
+          <input
+            ref={titleInputRef}
+            type="text"
+            value={titleValue}
+            onChange={(e) => setTitleValue(e.target.value)}
+            onKeyDown={handleTitleKeyPress}
+            onBlur={handleTitleSubmit}
+            className="text-xl font-semibold text-gray-900 bg-transparent border-b border-gray-300 outline-none flex-1 mr-2"
+            autoFocus
+          />
+        ) : (
+          <h2 
+            className="text-xl font-semibold text-gray-900 cursor-pointer hover:text-blue-600 transition-colors flex-1"
+            onClick={handleTitleClick}
+          >
+            {task.title}
+          </h2>
+        )}
+        <Button
+          onClick={() => onRemoveTask && onRemoveTask(task.id)}
+          variant="ghost"
+          size="sm"
+          className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1"
+        >
+          <X className="w-4 h-4" />
+        </Button>
+      </div>
+
       <div className="text-center">
         {/* Circular Timer with side buttons */}
         <div className="relative flex items-center justify-center mb-6">
           {/* -5 button on left */}
           <Button
-            onClick={() => timer.extend(-5)}
+            onClick={() => {
+              timer.extend(-5);
+              setShouldShowPlayButton(true);
+            }}
             size="sm"
             variant="outline"
             className="px-1.5 py-0.5 mr-4 bg-red-50 border-red-200 text-red-600 hover:bg-red-100 transition-colors rounded-full text-xs"
@@ -187,11 +269,14 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, ex
                 <div className="text-sm text-gray-500 mt-1">
                   {isEditing ? 'minutes' : (timer.isCountingUp ? 'overtime' : (isBreakTask ? 'break time' : 'remaining'))}
                 </div>
-                {/* Play button when timer is paused or not running */}
-                {!isEditing && (timer.isPaused || !timer.isRunning) && (
+                {/* Show play button in center when needed */}
+                {!isEditing && (shouldShowPlayButton || timer.isPaused || !timer.isRunning) && (
                   <div className="mt-2">
                     <Button
-                      onClick={timer.start}
+                      onClick={() => {
+                        timer.start();
+                        setShouldShowPlayButton(false);
+                      }}
                       size="sm"
                       className="w-8 h-8 p-0 bg-green-600 text-white rounded-full hover:bg-green-700 transition-colors"
                     >
@@ -205,7 +290,10 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, ex
 
           {/* +5 button on right */}
           <Button
-            onClick={() => timer.extend(5)}
+            onClick={() => {
+              timer.extend(5);
+              setShouldShowPlayButton(true);
+            }}
             size="sm"
             variant="outline"
             className="px-1.5 py-0.5 ml-4 bg-green-50 border-green-200 text-green-600 hover:bg-green-100 transition-colors rounded-full text-xs"
@@ -215,51 +303,50 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, ex
           </Button>
         </div>
 
-        {/* Current Task */}
-        <h2 className="text-xl font-semibold text-gray-900 mb-2">{task.title}</h2>
-        <div className="text-gray-600 mb-4">{formatDuration(task.duration)}</div>
-
-        {/* Control Buttons */}
-        <div className="flex justify-center gap-3">
+        {/* Control Buttons - smaller and more compact */}
+        <div className="flex justify-center gap-2 max-w-xs mx-auto">
+          {(shouldShowPlayButton || timer.isPaused || !timer.isRunning) ? (
+            <Button
+              onClick={() => {
+                timer.start();
+                setShouldShowPlayButton(false);
+              }}
+              size="sm"
+              className="px-3 py-1.5 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-xs"
+            >
+              <Play className="w-3 h-3 mr-1" />
+              Play
+            </Button>
+          ) : (
+            <Button
+              onClick={timer.pause}
+              size="sm"
+              className="px-3 py-1.5 bg-secondary text-white rounded-md hover:bg-blue-700 transition-colors text-xs"
+            >
+              <Pause className="w-3 h-3 mr-1" />
+              Pause
+            </Button>
+          )}
           <Button
-            onClick={timer.toggle}
-            className="px-6 py-2 bg-secondary text-white rounded-lg hover:bg-green-600 transition-colors"
-          >
-            {timer.isPaused ? (
-              <>
-                <Play className="w-4 h-4 mr-2" />
-                Resume
-              </>
-            ) : (
-              <>
-                <Pause className="w-4 h-4 mr-2" />
-                Pause
-              </>
-            )}
-          </Button>
-          <Button
-            onClick={timer.reset}
+            onClick={() => {
+              timer.reset();
+              setShouldShowPlayButton(true);
+            }}
             variant="secondary"
-            className="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+            size="sm"
+            className="px-3 py-1.5 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors text-xs"
           >
-            <RotateCcw className="w-4 h-4 mr-2" />
+            <RotateCcw className="w-3 h-3 mr-1" />
             Reset
           </Button>
           <Button
             onClick={onSkipTask}
             variant="destructive"
-            className="px-6 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+            size="sm"
+            className="px-3 py-1.5 bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors text-xs"
           >
-            <SkipForward className="w-4 h-4 mr-2" />
+            <SkipForward className="w-3 h-3 mr-1" />
             Later
-          </Button>
-          <Button
-            onClick={() => onRemoveTask && onRemoveTask(task.id)}
-            variant="outline"
-            className="px-6 py-2 border-red-300 text-red-600 hover:bg-red-50 transition-colors"
-          >
-            <X className="w-4 h-4 mr-2" />
-            Delete
           </Button>
         </div>
       </div>
