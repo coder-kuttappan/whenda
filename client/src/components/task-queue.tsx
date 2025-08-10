@@ -147,18 +147,33 @@ function SortableTaskItem({
           </span>
 
           {!isEditing && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onMouseDown={(e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                onRemove(task.id);
-              }}
-              className="text-gray-400 hover:text-red-500 transition-colors p-1"
-            >
-              <X className="w-4 h-4" />
-            </Button>
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onMouseDown={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  onMoveToActive(task.id);
+                }}
+                className="text-green-600 hover:text-green-800 hover:bg-green-50 transition-colors p-1"
+                title="Start this task now"
+              >
+                <Play className="w-4 h-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onMouseDown={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  onRemove(task.id);
+                }}
+                className="text-gray-400 hover:text-red-500 transition-colors p-1"
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </>
           )}
         </div>
       </div>
