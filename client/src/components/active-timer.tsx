@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Pause, Play, RotateCcw, SkipForward, Plus, Minus } from "lucide-react";
+import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
 import { formatTime, formatDuration } from "@/lib/time-parser";
 import { Task } from "@shared/schema";
 import { useTimer } from "@/hooks/use-timer";
@@ -16,6 +16,8 @@ interface ActiveTimerProps {
 export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, className }: ActiveTimerProps) {
   const [isShaking, setIsShaking] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editValue, setEditValue] = useState("");
   const svgRef = useRef<SVGSVGElement>(null);
 
   const timer = useTimer({
@@ -40,48 +42,77 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
     }
   }, [extendAmount, timer]);
 
+  // Handle timer editing
+  const handleTimerClick = () => {
+    if (!isEditing) {
+      setIsEditing(true);
+      setEditValue(Math.floor(timer.timeRemaining / 60).toString());
+      timer.pause();
+    }
+  };
+
+  const handleEditSubmit = () => {
+    const minutes = parseInt(editValue);
+    if (!isNaN(minutes) && minutes >= 0) {
+      const newTimeInSeconds = minutes * 60;
+      const currentTime = timer.timeRemaining;
+      const difference = newTimeInSeconds - currentTime;
+      timer.extend(Math.floor(difference / 60));
+    }
+    setIsEditing(false);
+    timer.resume();
+  };
+
+  const handleEditKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleEditSubmit();
+    } else if (e.key === 'Escape') {
+      setIsEditing(false);
+      timer.resume();
+    }
+  };
+
   // Handle dragging for timer adjustment
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
     setIsDragging(true);
     timer.pause();
   }, [timer]);
 
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    // This is just for the inline handler, actual dragging is handled in global events
-  }, []);
+  const calculateTimeFromAngle = useCallback((clientX: number, clientY: number) => {
+    if (!svgRef.current || !task) return;
+    
+    const rect = svgRef.current.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    
+    const mouseX = clientX - centerX;
+    const mouseY = clientY - centerY;
+    
+    // Calculate angle from top (12 o'clock position)
+    let angle = Math.atan2(mouseX, -mouseY);
+    if (angle < 0) angle += 2 * Math.PI;
+    
+    // Convert angle to progress (0 to 1)
+    const progress = angle / (2 * Math.PI);
+    
+    // Calculate new time remaining based on progress
+    const totalDuration = task.duration * 60;
+    const newTimeRemaining = totalDuration * (1 - progress);
+    
+    // Set timer to exact position
+    const currentTime = timer.timeRemaining;
+    const difference = newTimeRemaining - currentTime;
+    if (Math.abs(difference) > 5) { // Only update if significant change
+      timer.extend(Math.floor(difference / 60));
+    }
+  }, [timer, task]);
 
-  const handleMouseUp = useCallback(() => {
-    setIsDragging(false);
-    timer.resume();
-  }, [timer]);
-
-  // Add global mouse event listeners
+  // Add global mouse event listeners for dragging
   useEffect(() => {
     if (isDragging) {
       const handleGlobalMouseMove = (e: MouseEvent) => {
-        if (!svgRef.current) return;
-        
-        const rect = svgRef.current.getBoundingClientRect();
-        const centerX = rect.left + rect.width / 2;
-        const centerY = rect.top + rect.height / 2;
-        
-        const mouseX = e.clientX - centerX;
-        const mouseY = e.clientY - centerY;
-        
-        let angle = Math.atan2(mouseY, mouseX) + Math.PI / 2;
-        if (angle < 0) angle += 2 * Math.PI;
-        
-        const progress = angle / (2 * Math.PI);
-        const totalDuration = task ? task.duration * 60 : 0;
-        const newTimeRemaining = totalDuration * (1 - progress);
-        
-        const minutesToSet = Math.round(newTimeRemaining / 60);
-        const currentMinutes = Math.round(timer.timeRemaining / 60);
-        const diff = minutesToSet - currentMinutes;
-        
-        if (Math.abs(diff) >= 1) {
-          timer.extend(diff);
-        }
+        calculateTimeFromAngle(e.clientX, e.clientY);
       };
 
       const handleGlobalMouseUp = () => {
@@ -97,7 +128,7 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
         document.removeEventListener('mouseup', handleGlobalMouseUp);
       };
     }
-  }, [isDragging, timer, task]);
+  }, [isDragging, calculateTimeFromAngle, timer]);
 
   if (!task) {
     return (
@@ -121,35 +152,12 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
   return (
     <div className={`bg-white rounded-xl shadow-lg border border-gray-200 p-8 mb-6 relative ${isShaking ? 'animate-pulse' : ''} ${className}`}>
       <div className="text-center">
-        {/* Circular Timer with Controls */}
+        {/* Circular Timer */}
         <div className="relative inline-block mb-6">
-          {/* -5 Button */}
-          <Button
-            onClick={() => timer.extend(-5)}
-            className="absolute left-0 top-1/2 transform -translate-y-1/2 -translate-x-4 w-12 h-12 rounded-full bg-red-500 hover:bg-red-600 text-white shadow-lg z-10"
-            size="sm"
-          >
-            <Minus className="w-4 h-4" />
-            <span className="text-xs ml-1">5</span>
-          </Button>
-
-          {/* +5 Button */}
-          <Button
-            onClick={() => timer.extend(5)}
-            className="absolute right-0 top-1/2 transform -translate-y-1/2 translate-x-4 w-12 h-12 rounded-full bg-green-500 hover:bg-green-600 text-white shadow-lg z-10"
-            size="sm"
-          >
-            <Plus className="w-4 h-4" />
-            <span className="text-xs ml-1">5</span>
-          </Button>
-
           <svg 
             ref={svgRef}
-            className="w-48 h-48 transform -rotate-90 cursor-pointer" 
+            className="w-48 h-48 transform -rotate-90" 
             viewBox="0 0 200 200"
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
           >
             {/* Background circle */}
             <circle cx="100" cy="100" r="85" stroke="#E5E7EB" strokeWidth="8" fill="none" />
@@ -175,30 +183,53 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
               stroke="white"
               strokeWidth="2"
               className={`cursor-grab ${isDragging ? 'cursor-grabbing scale-125' : 'hover:scale-110'} transition-all duration-150`}
+              onMouseDown={handleMouseDown}
+            />
+            {/* Invisible interaction area around the circle for easier dragging */}
+            <circle
+              cx="100"
+              cy="100"
+              r="85"
+              fill="none"
+              stroke="transparent"
+              strokeWidth="16"
+              className="cursor-pointer"
               onMouseDown={(e) => {
-                e.stopPropagation();
-                handleMouseDown(e);
+                const rect = svgRef.current?.getBoundingClientRect();
+                if (rect) {
+                  const clientX = e.clientX;
+                  const clientY = e.clientY;
+                  calculateTimeFromAngle(clientX, clientY);
+                  handleMouseDown(e);
+                }
               }}
             />
-            {/* Handle ring for better visibility */}
-            <circle
-              cx={handleX}
-              cy={handleY}
-              r="12"
-              fill="none"
-              stroke="#2563EB"
-              strokeWidth="1"
-              opacity="0.3"
-              className={isDragging ? 'animate-pulse' : ''}
-            />
           </svg>
-          {/* Timer display */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          {/* Timer display - editable */}
+          <div className="absolute inset-0 flex items-center justify-center">
             <div className="text-center">
-              <div className="text-4xl font-bold text-gray-900">
-                {formatTime(timer.timeRemaining)}
+              {isEditing ? (
+                <input
+                  type="number"
+                  value={editValue}
+                  onChange={(e) => setEditValue(e.target.value)}
+                  onKeyDown={handleEditKeyPress}
+                  onBlur={handleEditSubmit}
+                  className="text-4xl font-bold text-gray-900 bg-transparent border-none outline-none text-center w-20"
+                  autoFocus
+                  min="0"
+                />
+              ) : (
+                <div 
+                  className="text-4xl font-bold text-gray-900 cursor-pointer hover:text-blue-600 transition-colors"
+                  onClick={handleTimerClick}
+                >
+                  {formatTime(timer.timeRemaining)}
+                </div>
+              )}
+              <div className="text-sm text-gray-500 mt-1">
+                {isEditing ? 'minutes' : 'remaining'}
               </div>
-              <div className="text-sm text-gray-500 mt-1">remaining</div>
             </div>
           </div>
         </div>
