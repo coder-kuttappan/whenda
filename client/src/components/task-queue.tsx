@@ -102,6 +102,7 @@ export function TaskQueue({ tasks, onRemoveTask, onUpdateTask }: TaskQueueProps)
                     onChange={(e) => setEditDuration(e.target.value)}
                     onKeyDown={(e) => handleKeyPress(e, task.id)}
                     onBlur={() => handleEditSave(task.id)}
+                    onFocus={(e) => e.target.select()}
                     className="text-sm text-gray-500 bg-transparent border-b border-gray-300 focus:border-blue-500 outline-none"
                     autoFocus={focusField === 'duration'}
                     placeholder="Duration (e.g., 25m, 1h)"
