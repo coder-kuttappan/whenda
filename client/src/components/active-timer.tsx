@@ -65,7 +65,18 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
         setShouldShowPlayButton(true);
       }, 50);
     }
-  }, [task?.id, task?.isBreak, autoStart]);
+  }, [task?.id, task?.isBreak]);
+
+  // Separate effect to handle autoStart flag changes without resetting the task
+  useEffect(() => {
+    if (task && autoStart && !task.isBreak) {
+      console.log('AutoStart flag activated for task:', task.title);
+      setTimeout(() => {
+        timer.start();
+        setShouldShowPlayButton(false);
+      }, 100);
+    }
+  }, [autoStart]);
 
   // Handle extend amount from transition modal
   useEffect(() => {

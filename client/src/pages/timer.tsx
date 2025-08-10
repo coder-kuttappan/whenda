@@ -70,12 +70,6 @@ export default function Timer() {
       completeTask(currentTask.id);
     }
     setShowTransition(false);
-    
-    // Reset the flag after the timer has had time to process
-    setTimeout(() => {
-      console.log('Resetting autoStart flag');
-      setShouldAutoStartNext(false);
-    }, 2000);
   };
 
   return (
