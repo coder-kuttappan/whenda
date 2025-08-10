@@ -42,7 +42,20 @@ export function useTasks() {
       isBreak: false,
       createdAt: new Date(),
     };
-    setTasks(prev => [...prev, newTask]);
+    setTasks(prev => {
+      const activeTasks = prev.filter(task => !task.completed);
+      const completedTasks = prev.filter(task => task.completed);
+      const currentTask = activeTasks[0];
+      
+      // If there's no active task, make this the current task
+      if (!currentTask) {
+        return [newTask, ...completedTasks];
+      }
+      
+      // Otherwise, add it as the first in the queue (second position overall)
+      const queuedTasks = activeTasks.slice(1);
+      return [currentTask, newTask, ...queuedTasks, ...completedTasks];
+    });
     return newTask;
   };
 

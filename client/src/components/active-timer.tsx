@@ -238,7 +238,10 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
             )}
           </Button>
           <Button
-            onClick={timer.reset}
+            onClick={() => {
+              timer.reset();
+              timer.start();
+            }}
             variant="secondary"
             className="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
           >
