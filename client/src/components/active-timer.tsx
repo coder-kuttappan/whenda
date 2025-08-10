@@ -31,8 +31,11 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
 
   useEffect(() => {
     if (task) {
-      timer.reset();
-      timer.start();
+      const timeoutId = setTimeout(() => {
+        timer.reset();
+        timer.start();
+      }, 0);
+      return () => clearTimeout(timeoutId);
     }
   }, [task?.id]);
 

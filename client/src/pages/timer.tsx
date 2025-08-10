@@ -93,10 +93,7 @@ export default function Timer() {
           onRemoveTask={removeTask}
           onUpdateTask={updateTask}
           onReorderTasks={reorderTasks}
-          onMoveToActive={(taskId: string) => {
-            console.log("Play button clicked for task:", taskId);
-            moveTaskToActive(taskId);
-          }}
+          onMoveToActive={moveTaskToActive}
           onCopyQueue={copyQueueAsMarkdown}
           onAddTask={addTask}
         />
