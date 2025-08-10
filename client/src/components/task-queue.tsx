@@ -261,10 +261,16 @@ export function TaskQueue({ tasks, onRemoveTask, onUpdateTask, onReorderTasks, o
       
       if (cleanLine) {
         const parsed = parseTimeFromText(cleanLine);
-        if (parsed && parsed.taskTitle) {
+        if (parsed && parsed.taskTitle && parsed.duration > 0) {
           onAddTask({
             title: parsed.taskTitle,
             duration: parsed.duration
+          });
+        } else {
+          // If no duration found, default to 25 minutes
+          onAddTask({
+            title: cleanLine,
+            duration: 25
           });
         }
       }

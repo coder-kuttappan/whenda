@@ -103,18 +103,36 @@ export function useTasks() {
       const currentTask = activeTasks[0];
       const taskToMove = prev.find(task => task.id === taskId);
       
-      if (!taskToMove || !currentTask || taskToMove.id === currentTask.id) {
+      if (!taskToMove || taskToMove.id === currentTask?.id) {
         return prev;
       }
       
       // Remove the task to move from its current position
       const withoutMovedTask = prev.filter(task => task.id !== taskId);
       
-      // Find where to insert the current task (after the moved task becomes active)
-      const completedTasks = withoutMovedTask.filter(task => task.completed);
-      const remainingActiveTasks = withoutMovedTask.filter(task => !task.completed && task.id !== currentTask.id);
+      // If there's a current task, increment its skip count and add it to front of queue
+      let updatedCurrentTask = null;
+      if (currentTask) {
+        updatedCurrentTask = {
+          ...currentTask,
+          skippedCount: currentTask.skippedCount + 1
+        };
+      }
       
-      return [taskToMove, currentTask, ...remainingActiveTasks, ...completedTasks];
+      // Get other tasks
+      const completedTasks = withoutMovedTask.filter(task => task.completed);
+      const otherActiveTasks = withoutMovedTask.filter(task => 
+        !task.completed && task.id !== currentTask?.id
+      );
+      
+      // Put the moved task first, then current task (if any), then other active tasks
+      const result = [taskToMove];
+      if (updatedCurrentTask) {
+        result.push(updatedCurrentTask);
+      }
+      result.push(...otherActiveTasks, ...completedTasks);
+      
+      return result;
     });
   };
 

@@ -30,10 +30,11 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
   });
 
   useEffect(() => {
-    if (task && !timer.isRunning) {
+    if (task) {
+      timer.reset();
       timer.start();
     }
-  }, [task]);
+  }, [task?.id]);
 
   // Handle extend amount from transition modal
   useEffect(() => {
