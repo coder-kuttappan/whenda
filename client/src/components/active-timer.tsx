@@ -39,36 +39,33 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
   const [shouldShowPlayButton, setShouldShowPlayButton] = useState(false);
   const [currentTimerDuration, setCurrentTimerDuration] = useState(0);
 
-  useEffect(() => {
-    if (task) {
-      setTitleValue(task.title);
-      const initialDuration = task.duration * 60;
-      setCurrentTimerDuration(initialDuration);
-      timer.reset();
-      
-      // Use queueMicrotask to avoid state updates during render
-      queueMicrotask(() => {
-        setShouldShowPlayButton(!task.isBreak && !autoStart);
-      });
-    }
-  }, [task?.id, task?.title, autoStart]);
-
-  // Auto-start logic for both break tasks and regular tasks with autoStart flag
+  // Single effect to handle task changes and auto-start logic
   useEffect(() => {
     if (!task) return;
-    
+
+    // Reset task state first
+    setTitleValue(task.title);
+    const initialDuration = task.duration * 60;
+    setCurrentTimerDuration(initialDuration);
+    timer.reset();
+
+    // Determine if this task should auto-start
     const shouldAutoStart = task.isBreak || autoStart;
+    console.log('Task changed:', task.title, 'shouldAutoStart:', shouldAutoStart, 'isBreak:', task.isBreak, 'autoStart:', autoStart);
+
     if (shouldAutoStart) {
-      console.log('Auto-starting task:', task.title, 'isBreak:', task.isBreak, 'autoStart:', autoStart);
-      const timeoutId = setTimeout(() => {
+      // Auto-start the task
+      setTimeout(() => {
         timer.start();
-        queueMicrotask(() => {
-          setShouldShowPlayButton(false);
-        });
-      }, 200);
-      return () => clearTimeout(timeoutId);
+        setShouldShowPlayButton(false);
+      }, 100);
+    } else {
+      // Show play button for manual start
+      setTimeout(() => {
+        setShouldShowPlayButton(true);
+      }, 50);
     }
-  }, [task?.id, task?.isBreak, autoStart, timer]);
+  }, [task?.id, task?.isBreak, autoStart]);
 
   // Handle extend amount from transition modal
   useEffect(() => {

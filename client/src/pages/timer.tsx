@@ -63,13 +63,19 @@ export default function Timer() {
   };
 
   const handleProceedToNext = () => {
+    console.log('Proceeding to next task, setting autoStart flag');
     setShouldAutoStartNext(true);
+    
     if (currentTask) {
       completeTask(currentTask.id);
     }
     setShowTransition(false);
-    // Reset the flag after the timer has had time to start
-    setTimeout(() => setShouldAutoStartNext(false), 1000);
+    
+    // Reset the flag after the timer has had time to process
+    setTimeout(() => {
+      console.log('Resetting autoStart flag');
+      setShouldAutoStartNext(false);
+    }, 2000);
   };
 
   return (
