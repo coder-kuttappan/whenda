@@ -102,97 +102,98 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
   return (
     <div className={`bg-white rounded-xl shadow-lg border border-gray-200 p-8 mb-6 relative ${isShaking ? 'animate-pulse' : ''} ${className}`}>
       <div className="text-center">
-        {/* Circular Timer */}
-        <div className="relative inline-block mb-6">
-          <svg 
-            ref={svgRef}
-            className="w-48 h-48 transform -rotate-90" 
-            viewBox="0 0 200 200"
+        {/* Circular Timer with side buttons */}
+        <div className="relative flex items-center justify-center mb-6">
+          {/* -5 button on left */}
+          <Button
+            onClick={() => timer.extend(-5)}
+            size="sm"
+            variant="outline"
+            className="w-8 h-8 p-0 mr-4 bg-red-50 border-red-200 text-red-600 hover:bg-red-100 transition-colors rounded-full"
           >
-            {/* Background circle */}
-            <circle cx="100" cy="100" r="85" stroke="#E5E7EB" strokeWidth="8" fill="none" />
-            {/* Progress circle */}
-            <circle
-              cx="100"
-              cy="100"
-              r="85"
-              stroke="#2563EB"
-              strokeWidth="8"
-              fill="none"
-              strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeDashoffset}
-              className="transition-all duration-1000 linear"
-            />
-          </svg>
-          {/* Timer display - editable */}
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center">
-              {isEditing ? (
-                <input
-                  ref={inputRef}
-                  type="number"
-                  value={editValue}
-                  onChange={(e) => setEditValue(e.target.value)}
-                  onKeyDown={handleEditKeyPress}
-                  onBlur={handleEditSubmit}
-                  onFocus={(e) => e.target.select()}
-                  className="text-4xl font-bold text-gray-900 bg-transparent border-none outline-none text-center w-20"
-                  autoFocus
-                  min="0"
-                />
-              ) : (
-                <div 
-                  className="text-4xl font-bold text-gray-900 cursor-pointer hover:text-blue-600 transition-colors"
-                  onClick={handleTimerClick}
-                >
-                  {formatTime(timer.timeRemaining)}
-                </div>
-              )}
-              <div className="text-sm text-gray-500 mt-1">
-                {isEditing ? 'minutes' : 'remaining'}
-              </div>
-              {/* Play button when timer is paused or not running */}
-              {!isEditing && (timer.isPaused || !timer.isRunning) && (
-                <div className="mt-2">
-                  <Button
-                    onClick={timer.start}
-                    size="sm"
-                    className="w-8 h-8 p-0 bg-green-600 text-white rounded-full hover:bg-green-700 transition-colors"
+            <Minus className="w-3 h-3" />
+          </Button>
+
+          {/* Timer circle */}
+          <div className="relative inline-block">
+            <svg 
+              ref={svgRef}
+              className="w-48 h-48 transform -rotate-90" 
+              viewBox="0 0 200 200"
+            >
+              {/* Background circle */}
+              <circle cx="100" cy="100" r="85" stroke="#E5E7EB" strokeWidth="8" fill="none" />
+              {/* Progress circle */}
+              <circle
+                cx="100"
+                cy="100"
+                r="85"
+                stroke="#2563EB"
+                strokeWidth="8"
+                fill="none"
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={strokeDashoffset}
+                className="transition-all duration-1000 linear"
+              />
+            </svg>
+            {/* Timer display - editable */}
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="text-center">
+                {isEditing ? (
+                  <input
+                    ref={inputRef}
+                    type="number"
+                    value={editValue}
+                    onChange={(e) => setEditValue(e.target.value)}
+                    onKeyDown={handleEditKeyPress}
+                    onBlur={handleEditSubmit}
+                    onFocus={(e) => e.target.select()}
+                    className="text-4xl font-bold text-gray-900 bg-transparent border-none outline-none text-center w-20"
+                    autoFocus
+                    min="0"
+                  />
+                ) : (
+                  <div 
+                    className="text-4xl font-bold text-gray-900 cursor-pointer hover:text-blue-600 transition-colors"
+                    onClick={handleTimerClick}
                   >
-                    <Play className="w-3 h-3" />
-                  </Button>
+                    {formatTime(timer.timeRemaining)}
+                  </div>
+                )}
+                <div className="text-sm text-gray-500 mt-1">
+                  {isEditing ? 'minutes' : 'remaining'}
                 </div>
-              )}
+                {/* Play button when timer is paused or not running */}
+                {!isEditing && (timer.isPaused || !timer.isRunning) && (
+                  <div className="mt-2">
+                    <Button
+                      onClick={timer.start}
+                      size="sm"
+                      className="w-8 h-8 p-0 bg-green-600 text-white rounded-full hover:bg-green-700 transition-colors"
+                    >
+                      <Play className="w-3 h-3" />
+                    </Button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
+
+          {/* +5 button on right */}
+          <Button
+            onClick={() => timer.extend(5)}
+            size="sm"
+            variant="outline"
+            className="w-8 h-8 p-0 ml-4 bg-green-50 border-green-200 text-green-600 hover:bg-green-100 transition-colors rounded-full"
+          >
+            <Plus className="w-3 h-3" />
+          </Button>
         </div>
 
         {/* Current Task */}
         <h2 className="text-xl font-semibold text-gray-900 mb-2">{task.title}</h2>
         <div className="text-gray-600 mb-4">{formatDuration(task.duration)}</div>
-
-        {/* Time Adjustment Buttons */}
-        <div className="flex justify-center gap-4 mb-4">
-          <Button
-            onClick={() => timer.extend(-5)}
-            size="sm"
-            variant="outline"
-            className="px-3 py-1 text-sm bg-red-50 border-red-200 text-red-600 hover:bg-red-100 transition-colors"
-          >
-            <Minus className="w-3 h-3 mr-1" />
-            5
-          </Button>
-          <Button
-            onClick={() => timer.extend(5)}
-            size="sm"
-            variant="outline"
-            className="px-3 py-1 text-sm bg-green-50 border-green-200 text-green-600 hover:bg-green-100 transition-colors"
-          >
-            <Plus className="w-3 h-3 mr-1" />
-            5
-          </Button>
-        </div>
 
         {/* Control Buttons */}
         <div className="flex justify-center gap-3">
