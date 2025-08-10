@@ -5,12 +5,14 @@ export const taskSchema = z.object({
   title: z.string().min(1, "Task title is required"),
   duration: z.number().min(1, "Duration must be at least 1 minute"),
   completed: z.boolean().default(false),
+  skippedCount: z.number().default(0),
   createdAt: z.date().default(() => new Date()),
 });
 
 export const insertTaskSchema = taskSchema.omit({
   id: true,
   completed: true,
+  skippedCount: true,
   createdAt: true,
 });
 

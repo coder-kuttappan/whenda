@@ -14,6 +14,10 @@ export default function Timer() {
     removeTask,
     updateTask,
     completeTask,
+    reorderTasks,
+    skipCurrentTask,
+    moveTaskToActive,
+    copyQueueAsMarkdown,
   } = useTasks();
 
   const [showTransition, setShowTransition] = useState(false);
@@ -28,9 +32,7 @@ export default function Timer() {
   };
 
   const handleSkipTask = () => {
-    if (currentTask) {
-      completeTask(currentTask.id);
-    }
+    skipCurrentTask();
   };
 
   const handleExtendTimer = (minutes: number) => {
@@ -72,6 +74,9 @@ export default function Timer() {
           tasks={queuedTasks} 
           onRemoveTask={removeTask}
           onUpdateTask={updateTask}
+          onReorderTasks={reorderTasks}
+          onMoveToActive={moveTaskToActive}
+          onCopyQueue={copyQueueAsMarkdown}
         />
 
         {/* Transition Modal */}

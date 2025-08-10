@@ -229,7 +229,7 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
             className="px-6 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
           >
             <SkipForward className="w-4 h-4 mr-2" />
-            Skip
+            Later
           </Button>
         </div>
       </div>

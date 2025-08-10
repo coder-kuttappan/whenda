@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Task, InsertTask } from "@shared/schema";
 import { nanoid } from "nanoid";
+import { formatDuration } from "@/lib/time-parser";
 
 const STORAGE_KEY = "focusqueue-tasks";
 
@@ -37,6 +38,7 @@ export function useTasks() {
       ...insertTask,
       id: nanoid(),
       completed: false,
+      skippedCount: 0,
       createdAt: new Date(),
     };
     setTasks(prev => [...prev, newTask]);
@@ -68,6 +70,55 @@ export function useTasks() {
     });
   };
 
+  const skipCurrentTask = () => {
+    setTasks(prev => {
+      const activeTasks = prev.filter(task => !task.completed);
+      if (activeTasks.length === 0) return prev;
+      
+      const currentTask = activeTasks[0];
+      const updatedTask = { 
+        ...currentTask, 
+        skippedCount: currentTask.skippedCount + 1 
+      };
+      
+      // Move to end and update skip count
+      const otherTasks = prev.filter(task => task.id !== currentTask.id);
+      return [...otherTasks, updatedTask];
+    });
+  };
+
+  const moveTaskToActive = (taskId: string, currentTimeRemaining?: number) => {
+    setTasks(prev => {
+      const activeTasks = prev.filter(task => !task.completed);
+      const currentTask = activeTasks[0];
+      const taskToMove = prev.find(task => task.id === taskId);
+      
+      if (!taskToMove || !currentTask || taskToMove.id === currentTask.id) {
+        return prev;
+      }
+      
+      // Remove the task to move from its current position
+      const withoutMovedTask = prev.filter(task => task.id !== taskId);
+      
+      // Find where to insert the current task (after the moved task becomes active)
+      const completedTasks = withoutMovedTask.filter(task => task.completed);
+      const remainingActiveTasks = withoutMovedTask.filter(task => !task.completed && task.id !== currentTask.id);
+      
+      return [taskToMove, currentTask, ...remainingActiveTasks, ...completedTasks];
+    });
+  };
+
+  const copyQueueAsMarkdown = () => {
+    const activeTasks = tasks.filter(task => !task.completed);
+    const markdown = activeTasks.map(task => {
+      const skippedBadge = task.skippedCount > 0 ? ` (skipped x${task.skippedCount})` : '';
+      return `- [ ] ${task.title} - ${formatDuration(task.duration)}${skippedBadge}`;
+    }).join('\n');
+    
+    navigator.clipboard.writeText(markdown);
+    return markdown;
+  };
+
   const activeTasks = tasks.filter(task => !task.completed);
   const currentTask = activeTasks[0] || null;
   const queuedTasks = activeTasks.slice(1);
@@ -82,5 +133,8 @@ export function useTasks() {
     updateTask,
     completeTask,
     reorderTasks,
+    skipCurrentTask,
+    moveTaskToActive,
+    copyQueueAsMarkdown,
   };
 }
