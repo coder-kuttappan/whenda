@@ -1,0 +1,82 @@
+import { useState } from "react";
+import { TaskInput } from "@/components/task-input";
+import { ActiveTimer } from "@/components/active-timer";
+import { TaskQueue } from "@/components/task-queue";
+import { TransitionModal } from "@/components/transition-modal";
+import { useTasks } from "@/hooks/use-tasks";
+import { InsertTask } from "@shared/schema";
+
+export default function Timer() {
+  const {
+    currentTask,
+    queuedTasks,
+    addTask,
+    removeTask,
+    completeTask,
+  } = useTasks();
+
+  const [showTransition, setShowTransition] = useState(false);
+
+  const handleAddTask = (task: InsertTask) => {
+    addTask(task);
+  };
+
+  const handleTaskComplete = () => {
+    setShowTransition(true);
+  };
+
+  const handleSkipTask = () => {
+    if (currentTask) {
+      completeTask(currentTask.id);
+    }
+  };
+
+  const handleExtendTimer = (minutes: number) => {
+    // This will be handled by the ActiveTimer component through its timer hook
+    setShowTransition(false);
+  };
+
+  const handleProceedToNext = () => {
+    if (currentTask) {
+      completeTask(currentTask.id);
+    }
+    setShowTransition(false);
+  };
+
+  return (
+    <div className="min-h-screen py-8 px-4 bg-gray-50">
+      <div className="max-w-md mx-auto">
+        {/* App Header */}
+        <header className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">FocusQueue</h1>
+          <p className="text-gray-600">Manage your tasks with timers</p>
+        </header>
+
+        {/* Task Input */}
+        <TaskInput onAddTask={handleAddTask} />
+
+        {/* Active Timer */}
+        <ActiveTimer
+          task={currentTask}
+          onTaskComplete={handleTaskComplete}
+          onSkipTask={handleSkipTask}
+        />
+
+        {/* Task Queue */}
+        <TaskQueue 
+          tasks={queuedTasks} 
+          onRemoveTask={removeTask}
+        />
+
+        {/* Transition Modal */}
+        <TransitionModal
+          isVisible={showTransition}
+          currentTask={currentTask}
+          nextTask={queuedTasks[0] || null}
+          onExtendTimer={handleExtendTimer}
+          onProceedToNext={handleProceedToNext}
+        />
+      </div>
+    </div>
+  );
+}
