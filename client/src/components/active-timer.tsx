@@ -45,13 +45,16 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
       setCurrentTimerDuration(initialDuration);
       timer.reset();
       
-      if (task.isBreak) {
-        // Auto-start break tasks immediately
-        timer.start();
-        setShouldShowPlayButton(false);
-      } else {
-        setShouldShowPlayButton(true); // Show play button for regular tasks
-      }
+      // Use setTimeout to avoid state updates during render
+      setTimeout(() => {
+        if (task.isBreak) {
+          // Auto-start break tasks immediately
+          timer.start();
+          setShouldShowPlayButton(false);
+        } else {
+          setShouldShowPlayButton(true); // Show play button for regular tasks
+        }
+      }, 0);
     }
   }, [task?.id, task?.title]);
 

@@ -114,11 +114,12 @@ export function TransitionModal({
           ) : (
             <div>
               <h2 className="text-xl font-semibold text-gray-900 mb-2">Time Up!</h2>
-              <p className="text-gray-600 mb-2">"{currentTask?.title}"</p>
+              <p className="text-gray-600 mb-2">
+                "{currentTask?.title}" ({formatDuration(currentTask?.duration || 0)})
+              </p>
               
               {isCountingUp ? (
                 <div className="bg-orange-50 rounded-lg p-4 mb-4">
-                  <p className="text-sm text-gray-600 mb-1">Overtime</p>
                   <p className="text-2xl font-bold text-orange-600">+{formatOvertimeDisplay(overtimeSeconds)}</p>
                   <p className="text-sm text-gray-500 mt-1">Extra time taken</p>
                 </div>
@@ -165,20 +166,6 @@ export function TransitionModal({
             >
               Next
             </Button>
-          </div>
-        )}
-
-        {/* Next Task Preview */}
-        {nextTask ? (
-          <div className="bg-gray-50 rounded-lg p-4">
-            <p className="text-sm text-gray-600 mb-2">Next task:</p>
-            <p className="font-medium text-gray-900">{nextTask.title}</p>
-            <p className="text-sm text-gray-500">{formatDuration(nextTask.duration)}</p>
-          </div>
-        ) : (
-          <div className="bg-gray-50 rounded-lg p-4">
-            <p className="font-medium text-gray-900">🎉 All tasks completed!</p>
-            <p className="text-sm text-gray-500">Great job!</p>
           </div>
         )}
       </div>
