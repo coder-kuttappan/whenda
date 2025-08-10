@@ -1,21 +1,23 @@
 export function parseTimeFromText(text: string): { taskTitle: string; duration: number } | null {
   // Regex patterns for different time formats
   const patterns = [
-    /(.+?)\s+(\d+)\s*h(?:our(?:s)?|rs?)?$/i,    // "task 1h", "task 1 hour", "task 3 hours", "task 2 hr", "task 2 hrs"
-    /(.+?)\s+(\d+)\s*m(?:in(?:utes?)?)?$/i,     // "task 45m", "task 45 min", "task 45 minutes"
-    /(.+?)\s+(\d+)\s*minutes?$/i,               // "task 45 minutes"
-    /(.+?)\s+(\d+)\s*mins?$/i,                  // "task 45 mins"
+    /(.+?)\s+(\d+(?:\.\d+)?)\s*h(?:our(?:s)?|rs?)?$/i,    // "task 1h", "task 1 hour", "task 3 hours", "task 2.5 hrs"
+    /(.+?)\s+(\d+(?:\.\d+)?)\s*m(?:in(?:utes?)?)?$/i,     // "task 45m", "task 45.5 min", "task 45 minutes"
+    /(.+?)\s+(\d+(?:\.\d+)?)\s*minutes?$/i,               // "task 45 minutes", "task 45.5 minutes"
+    /(.+?)\s+(\d+(?:\.\d+)?)\s*mins?$/i,                  // "task 45 mins", "task 45.5 mins"
   ];
 
   for (const pattern of patterns) {
     const match = text.match(pattern);
     if (match) {
       const taskTitle = match[1].trim();
-      let duration = parseInt(match[2], 10);
+      let duration = parseFloat(match[2]);
       
       // Convert hours to minutes if it's an hour pattern
       if (pattern.source.includes('h(?:our(?:s)?|rs?)?')) {
-        duration = duration * 60;
+        duration = Math.round(duration * 60);
+      } else {
+        duration = Math.round(duration);
       }
       
       if (taskTitle && duration > 0) {
@@ -54,21 +56,23 @@ export function parseDuration(input: string): number {
   
   // Patterns for parsing duration
   const patterns = [
-    /^(\d+)\s*h(?:our(?:s)?|rs?)?$/,    // "1h", "1 hour", "2 hours", "1 hr", "2 hrs"
-    /^(\d+)\s*m(?:in(?:utes?)?)?$/,     // "45m", "45 min", "45 minutes"
-    /^(\d+)\s*minutes?$/,               // "45 minutes"
-    /^(\d+)\s*mins?$/,                  // "45 mins"
-    /^(\d+)$/,                          // Just a number (assume minutes)
+    /^(\d+(?:\.\d+)?)\s*h(?:our(?:s)?|rs?)?$/,    // "1h", "1 hour", "2 hours", "1 hr", "2.5 hrs"
+    /^(\d+(?:\.\d+)?)\s*m(?:in(?:utes?)?)?$/,     // "45m", "45 min", "45.5 minutes"
+    /^(\d+(?:\.\d+)?)\s*minutes?$/,               // "45 minutes", "45.5 minutes"
+    /^(\d+(?:\.\d+)?)\s*mins?$/,                  // "45 mins", "45.5 mins"
+    /^(\d+(?:\.\d+)?)$/,                          // Just a number (assume minutes)
   ];
   
   for (const pattern of patterns) {
     const match = text.match(pattern);
     if (match) {
-      const value = parseInt(match[1], 10);
+      let value = parseFloat(match[1]);
       if (value > 0) {
         // If it's an hour pattern, convert to minutes
         if (pattern.source.includes('h(?:our(?:s)?|rs?)?')) {
-          return value * 60;
+          value = Math.round(value * 60);
+        } else {
+          value = Math.round(value);
         }
         return value;
       }
