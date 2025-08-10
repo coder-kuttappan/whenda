@@ -49,16 +49,28 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
     }
   }, [task?.id, task?.title, autoStart]);
 
-  // Separate effect for auto-starting tasks (break tasks or auto-start regular tasks)
+  // Separate effect for auto-starting break tasks
   useEffect(() => {
-    if (task && (task.isBreak || autoStart)) {
+    if (task?.isBreak) {
       const timeoutId = setTimeout(() => {
         timer.start();
         setShouldShowPlayButton(false);
       }, 100);
       return () => clearTimeout(timeoutId);
     }
-  }, [task?.isBreak, task?.id, autoStart]);
+  }, [task?.isBreak, task?.id]);
+
+  // Separate effect for auto-starting regular tasks when autoStart is true
+  useEffect(() => {
+    if (task && !task.isBreak && autoStart) {
+      console.log('Auto-starting regular task:', task.title);
+      const timeoutId = setTimeout(() => {
+        timer.start();
+        setShouldShowPlayButton(false);
+      }, 200);
+      return () => clearTimeout(timeoutId);
+    }
+  }, [autoStart, task?.id, task?.isBreak]);
 
   // Handle extend amount from transition modal
   useEffect(() => {
