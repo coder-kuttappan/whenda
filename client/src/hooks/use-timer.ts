@@ -83,7 +83,7 @@ export function useTimer({ initialDuration, onComplete, onTick }: UseTimerProps)
     reset();
   }, [initialDuration, reset]);
 
-  const progress = initialDuration > 0 ? (initialDuration - timeRemaining) / initialDuration : 0;
+  const progress = initialDuration > 0 ? timeRemaining / initialDuration : 0;
 
   return {
     timeRemaining,
