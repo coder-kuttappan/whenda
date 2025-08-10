@@ -13,9 +13,10 @@ interface ActiveTimerProps {
   onUpdateTaskTitle?: (taskId: string, title: string) => void;
   extendAmount?: number;
   className?: string;
+  autoStart?: boolean;
 }
 
-export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, onUpdateTaskTitle, extendAmount, className }: ActiveTimerProps) {
+export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, onUpdateTaskTitle, extendAmount, className, autoStart }: ActiveTimerProps) {
   const [isShaking, setIsShaking] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState("");
@@ -44,19 +45,20 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
       const initialDuration = task.duration * 60;
       setCurrentTimerDuration(initialDuration);
       timer.reset();
-      
-      // Use setTimeout to avoid state updates during render
-      setTimeout(() => {
-        if (task.isBreak) {
-          // Auto-start break tasks immediately
-          timer.start();
-          setShouldShowPlayButton(false);
-        } else {
-          setShouldShowPlayButton(true); // Show play button for regular tasks
-        }
-      }, 0);
+      setShouldShowPlayButton(!task.isBreak && !autoStart); // Show play button only for non-break tasks that shouldn't auto-start
     }
-  }, [task?.id, task?.title]);
+  }, [task?.id, task?.title, autoStart]);
+
+  // Separate effect for auto-starting tasks (break tasks or auto-start regular tasks)
+  useEffect(() => {
+    if (task && (task.isBreak || autoStart)) {
+      const timeoutId = setTimeout(() => {
+        timer.start();
+        setShouldShowPlayButton(false);
+      }, 100);
+      return () => clearTimeout(timeoutId);
+    }
+  }, [task?.isBreak, task?.id, autoStart]);
 
   // Handle extend amount from transition modal
   useEffect(() => {

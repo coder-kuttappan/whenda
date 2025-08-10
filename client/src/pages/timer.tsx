@@ -26,6 +26,7 @@ export default function Timer() {
   const [extendAmount, setExtendAmount] = useState(0);
   const [autoPlay, setAutoPlay] = useState(false); // Default to false so users see micro break
   const [breakStartTime, setBreakStartTime] = useState<Date | null>(null);
+  const [shouldAutoStartNext, setShouldAutoStartNext] = useState(false);
 
   const handleAddTask = (task: InsertTask) => {
     addTask(task);
@@ -66,6 +67,9 @@ export default function Timer() {
       completeTask(currentTask.id);
     }
     setShowTransition(false);
+    setShouldAutoStartNext(true);
+    // Reset the flag after a short delay
+    setTimeout(() => setShouldAutoStartNext(false), 500);
   };
 
   return (
@@ -88,6 +92,7 @@ export default function Timer() {
           onRemoveTask={removeTask}
           onUpdateTaskTitle={updateTaskTitle}
           extendAmount={extendAmount}
+          autoStart={shouldAutoStartNext}
         />
 
         {/* Task Queue */}
