@@ -16,6 +16,7 @@ export default function Timer() {
   } = useTasks();
 
   const [showTransition, setShowTransition] = useState(false);
+  const [extendAmount, setExtendAmount] = useState(0);
 
   const handleAddTask = (task: InsertTask) => {
     addTask(task);
@@ -32,8 +33,10 @@ export default function Timer() {
   };
 
   const handleExtendTimer = (minutes: number) => {
-    // This will be handled by the ActiveTimer component through its timer hook
+    setExtendAmount(minutes);
     setShowTransition(false);
+    // Reset extend amount after a short delay to prevent re-extending
+    setTimeout(() => setExtendAmount(0), 100);
   };
 
   const handleProceedToNext = () => {
@@ -60,6 +63,7 @@ export default function Timer() {
           task={currentTask}
           onTaskComplete={handleTaskComplete}
           onSkipTask={handleSkipTask}
+          extendAmount={extendAmount}
         />
 
         {/* Task Queue */}
