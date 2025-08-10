@@ -36,10 +36,13 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
 
   // Reset timer and show play button when task changes or duration is manually changed
   const [shouldShowPlayButton, setShouldShowPlayButton] = useState(false);
+  const [currentTimerDuration, setCurrentTimerDuration] = useState(0);
 
   useEffect(() => {
     if (task) {
       setTitleValue(task.title);
+      const initialDuration = task.duration * 60;
+      setCurrentTimerDuration(initialDuration);
       timer.reset();
       setShouldShowPlayButton(true); // Always show play button when task changes
     }
@@ -49,6 +52,7 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
   useEffect(() => {
     if (extendAmount && extendAmount !== 0) {
       timer.extend(extendAmount);
+      setCurrentTimerDuration(prev => prev + (extendAmount * 60));
       setShouldShowPlayButton(true); // Show play button after extending
     }
   }, [extendAmount, timer]);
@@ -77,6 +81,8 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
       // Reset timer to exact minutes entered
       timer.reset();
       if (task) {
+        const newDurationSeconds = minutes * 60;
+        setCurrentTimerDuration(newDurationSeconds);
         const originalDuration = task.duration;
         const difference = minutes - originalDuration;
         timer.extend(difference);
@@ -162,12 +168,10 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
   }
 
   const circumference = 2 * Math.PI * 85;
-  // Calculate progress based on time remaining - always start full and deplete
-  const currentDuration = Math.max(timer.timeRemaining, 0);
-  const totalDuration = task ? task.duration * 60 : 0;
-  const maxDuration = Math.max(currentDuration, totalDuration);
-  const progress = maxDuration > 0 ? (currentDuration / maxDuration) : 0;
-  const strokeDashoffset = circumference * (1 - progress);
+  // Calculate progress based on time remaining vs our tracked current timer duration
+  const currentTimeRemaining = Math.max(timer.timeRemaining, 0);
+  const progress = currentTimerDuration > 0 ? (currentTimeRemaining / currentTimerDuration) : 1;
+  const strokeDashoffset = circumference * (1 - Math.min(progress, 1));
 
   return (
     <div className={`bg-white rounded-xl shadow-lg border border-gray-200 p-6 mb-6 relative ${isShaking ? 'animate-pulse' : ''} ${className}`}>
@@ -209,6 +213,7 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
           <Button
             onClick={() => {
               timer.extend(-5);
+              setCurrentTimerDuration(prev => Math.max(0, prev - (5 * 60)));
               setShouldShowPlayButton(true);
             }}
             size="sm"
@@ -292,6 +297,7 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
           <Button
             onClick={() => {
               timer.extend(5);
+              setCurrentTimerDuration(prev => prev + (5 * 60));
               setShouldShowPlayButton(true);
             }}
             size="sm"
