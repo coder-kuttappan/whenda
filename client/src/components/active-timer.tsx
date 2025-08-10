@@ -154,14 +154,13 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
               </div>
               {/* Play button when timer is paused or not running */}
               {!isEditing && (timer.isPaused || !timer.isRunning) && (
-                <div className="mt-3">
+                <div className="mt-2">
                   <Button
                     onClick={timer.start}
                     size="sm"
-                    className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                    className="w-8 h-8 p-0 bg-green-600 text-white rounded-full hover:bg-green-700 transition-colors"
                   >
-                    <Play className="w-4 h-4 mr-2" />
-                    Start
+                    <Play className="w-3 h-3" />
                   </Button>
                 </div>
               )}
