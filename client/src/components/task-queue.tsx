@@ -14,11 +14,13 @@ export function TaskQueue({ tasks, onRemoveTask, onUpdateTask }: TaskQueueProps)
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDuration, setEditDuration] = useState("");
+  const [focusField, setFocusField] = useState<'title' | 'duration'>('title');
 
-  const handleEditStart = (task: Task) => {
+  const handleEditStart = (task: Task, field: 'title' | 'duration' = 'title') => {
     setEditingTaskId(task.id);
     setEditTitle(task.title);
     setEditDuration(formatDuration(task.duration));
+    setFocusField(field);
   };
 
   const handleEditSave = (taskId: string) => {
@@ -91,7 +93,7 @@ export function TaskQueue({ tasks, onRemoveTask, onUpdateTask }: TaskQueueProps)
                     onKeyDown={(e) => handleKeyPress(e, task.id)}
                     onBlur={() => handleEditSave(task.id)}
                     className="w-full font-medium text-gray-900 bg-transparent border-b border-gray-300 focus:border-blue-500 outline-none"
-                    autoFocus
+                    autoFocus={focusField === 'title'}
                     placeholder="Task title"
                   />
                   <input
@@ -101,6 +103,7 @@ export function TaskQueue({ tasks, onRemoveTask, onUpdateTask }: TaskQueueProps)
                     onKeyDown={(e) => handleKeyPress(e, task.id)}
                     onBlur={() => handleEditSave(task.id)}
                     className="text-sm text-gray-500 bg-transparent border-b border-gray-300 focus:border-blue-500 outline-none"
+                    autoFocus={focusField === 'duration'}
                     placeholder="Duration (e.g., 25m, 1h)"
                   />
                 </div>
@@ -108,13 +111,13 @@ export function TaskQueue({ tasks, onRemoveTask, onUpdateTask }: TaskQueueProps)
                 <div className="cursor-pointer">
                   <h4 
                     className="font-medium text-gray-900 hover:text-blue-600 transition-colors"
-                    onClick={() => handleEditStart(task)}
+                    onClick={() => handleEditStart(task, 'title')}
                   >
                     {task.title}
                   </h4>
                   <div 
                     className="text-sm text-gray-500 mt-1 hover:text-blue-500 transition-colors"
-                    onClick={() => handleEditStart(task)}
+                    onClick={() => handleEditStart(task, 'duration')}
                   >
                     {formatDuration(task.duration)}
                   </div>
