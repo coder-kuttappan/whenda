@@ -77,6 +77,7 @@ export default function Timer() {
           onReorderTasks={reorderTasks}
           onMoveToActive={moveTaskToActive}
           onCopyQueue={copyQueueAsMarkdown}
+          onAddTask={addTask}
         />
 
         {/* Transition Modal */}
