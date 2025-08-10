@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { X, Edit3 } from "lucide-react";
 import { Task, InsertTask } from "@shared/schema";
-import { formatDuration, parseDuration } from "@/lib/time-parser";
+import { formatDuration, parseDuration, parseTimeFromText } from "@/lib/time-parser";
 
 interface TaskQueueProps {
   tasks: Task[];
@@ -22,11 +22,20 @@ export function TaskQueue({ tasks, onRemoveTask, onUpdateTask }: TaskQueueProps)
   };
 
   const handleEditSave = (taskId: string) => {
-    const duration = parseDuration(editDuration);
-    if (editTitle.trim() && duration > 0) {
+    let finalTitle = editTitle.trim();
+    let finalDuration = parseDuration(editDuration);
+    
+    // Check if title contains duration (like when creating tasks)
+    const parsed = parseTimeFromText(editTitle);
+    if (parsed) {
+      finalTitle = parsed.taskTitle;
+      finalDuration = parsed.duration;
+    }
+    
+    if (finalTitle && finalDuration > 0) {
       onUpdateTask(taskId, {
-        title: editTitle.trim(),
-        duration: duration
+        title: finalTitle,
+        duration: finalDuration
       });
     }
     setEditingTaskId(null);
@@ -96,11 +105,17 @@ export function TaskQueue({ tasks, onRemoveTask, onUpdateTask }: TaskQueueProps)
                   />
                 </div>
               ) : (
-                <div onClick={() => handleEditStart(task)} className="cursor-pointer">
-                  <h4 className="font-medium text-gray-900 hover:text-blue-600 transition-colors">
+                <div className="cursor-pointer">
+                  <h4 
+                    className="font-medium text-gray-900 hover:text-blue-600 transition-colors"
+                    onClick={() => handleEditStart(task)}
+                  >
                     {task.title}
                   </h4>
-                  <div className="text-sm text-gray-500 mt-1 hover:text-blue-500 transition-colors">
+                  <div 
+                    className="text-sm text-gray-500 mt-1 hover:text-blue-500 transition-colors"
+                    onClick={() => handleEditStart(task)}
+                  >
                     {formatDuration(task.duration)}
                   </div>
                 </div>
