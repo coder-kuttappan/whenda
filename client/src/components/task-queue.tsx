@@ -148,8 +148,9 @@ function SortableTaskItem({
           <Button
             variant="ghost"
             size="sm"
-            onClick={(e) => {
+            onMouseDown={(e) => {
               e.stopPropagation();
+              e.preventDefault();
               onMoveToActive(task.id);
             }}
             className="text-gray-400 hover:text-green-500 transition-colors p-1"
@@ -161,8 +162,9 @@ function SortableTaskItem({
             <Button
               variant="ghost"
               size="sm"
-              onClick={(e) => {
+              onMouseDown={(e) => {
                 e.stopPropagation();
+                e.preventDefault();
                 onRemove(task.id);
               }}
               className="text-gray-400 hover:text-red-500 transition-colors p-1"

@@ -12,6 +12,8 @@ interface TransitionModalProps {
   onProceedToNext: () => void;
   onPause: () => void;
   onTakeBreak: (minutes: number) => void;
+  isBreakTask: boolean;
+  breakStartTime: Date | null;
 }
 
 export function TransitionModal({
@@ -22,11 +24,14 @@ export function TransitionModal({
   onProceedToNext,
   onPause,
   onTakeBreak,
+  isBreakTask,
+  breakStartTime,
 }: TransitionModalProps) {
   const [countdown, setCountdown] = useState(5);
 
   useEffect(() => {
-    if (isVisible) {
+    if (isVisible && !isBreakTask) {
+      // Only auto-proceed for non-break tasks
       setCountdown(5);
       const interval = setInterval(() => {
         setCountdown((prev) => {
@@ -41,7 +46,20 @@ export function TransitionModal({
 
       return () => clearInterval(interval);
     }
-  }, [isVisible, onProceedToNext]);
+  }, [isVisible, onProceedToNext, isBreakTask]);
+
+  const getExtraTime = () => {
+    if (!isBreakTask || !breakStartTime || !currentTask) return null;
+    
+    const now = new Date();
+    const elapsedMinutes = Math.floor((now.getTime() - breakStartTime.getTime()) / (1000 * 60));
+    const expectedMinutes = currentTask.duration;
+    const extraMinutes = elapsedMinutes - expectedMinutes;
+    
+    return extraMinutes > 0 ? extraMinutes : 0;
+  };
+
+  const extraTime = getExtraTime();
 
   const handleExtend = (minutes: number) => {
     onExtendTimer(minutes);
@@ -56,12 +74,23 @@ export function TransitionModal({
           <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <Check className="w-8 h-8 text-green-600" />
           </div>
-          <h3 className="text-xl font-semibold text-gray-900 mb-2">Task Complete!</h3>
-          <p className="text-gray-600">Moving to next task in</p>
+          <h3 className="text-xl font-semibold text-gray-900 mb-2">
+            {isBreakTask ? 'Break Complete!' : 'Task Complete!'}
+          </h3>
+          {!isBreakTask && (
+            <p className="text-gray-600">Moving to next task in</p>
+          )}
+          {isBreakTask && extraTime && extraTime > 0 && (
+            <p className="text-orange-600 font-medium">
+              Took {extraTime} extra minute{extraTime !== 1 ? 's' : ''}
+            </p>
+          )}
         </div>
 
-        {/* Countdown */}
-        <div className="text-6xl font-bold text-primary mb-6">{countdown}</div>
+        {/* Countdown - only for non-break tasks */}
+        {!isBreakTask && (
+          <div className="text-6xl font-bold text-primary mb-6">{countdown}</div>
+        )}
 
         {/* Main Actions */}
         <div className="mb-6 space-y-4">
@@ -73,17 +102,19 @@ export function TransitionModal({
             >
               Pause
             </Button>
-            <Button
-              onClick={() => onTakeBreak(5)}
-              className="px-6 py-2 bg-green-600 text-white hover:bg-green-700"
-            >
-              Take a Break (5min)
-            </Button>
+            {!isBreakTask && (
+              <Button
+                onClick={() => onTakeBreak(5)}
+                className="px-6 py-2 bg-green-600 text-white hover:bg-green-700"
+              >
+                Take a Break (5min)
+              </Button>
+            )}
             <Button
               onClick={onProceedToNext}
               className="px-6 py-2 bg-blue-600 text-white hover:bg-blue-700"
             >
-              Continue
+              {isBreakTask ? 'Start Next Task' : 'Continue'}
             </Button>
           </div>
           

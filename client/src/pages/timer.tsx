@@ -23,13 +23,30 @@ export default function Timer() {
 
   const [showTransition, setShowTransition] = useState(false);
   const [extendAmount, setExtendAmount] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(false);
+  const [breakStartTime, setBreakStartTime] = useState<Date | null>(null);
 
   const handleAddTask = (task: InsertTask) => {
     addTask(task);
   };
 
   const handleTaskComplete = () => {
-    setShowTransition(true);
+    const isBreakTask = currentTask?.isBreak || false;
+    if (isBreakTask) {
+      setBreakStartTime(new Date());
+      // For break tasks, always show transition (don't auto-continue)
+      setShowTransition(true);
+    } else {
+      // For regular tasks, respect auto-play setting
+      if (autoPlay && queuedTasks.length > 0) {
+        // Auto proceed to next task
+        if (currentTask) {
+          completeTask(currentTask.id);
+        }
+      } else {
+        setShowTransition(true);
+      }
+    }
   };
 
   const handleSkipTask = () => {
@@ -91,9 +108,25 @@ export default function Timer() {
           onPause={() => setShowTransition(false)}
           onTakeBreak={(minutes) => {
             createBreakTask(minutes);
+            setBreakStartTime(new Date());
             setShowTransition(false);
           }}
+          isBreakTask={currentTask?.isBreak || false}
+          breakStartTime={breakStartTime}
         />
+
+        {/* Auto-play toggle */}
+        <div className="fixed bottom-4 right-4 bg-white rounded-lg shadow-lg border border-gray-200 p-3">
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={autoPlay}
+              onChange={(e) => setAutoPlay(e.target.checked)}
+              className="rounded"
+            />
+            Auto-play next task
+          </label>
+        </div>
       </div>
     </div>
   );

@@ -56,8 +56,8 @@ export function useTimer({ initialDuration, onComplete, onTick }: UseTimerProps)
             const newTime = prev - 1;
             if (newTime <= 0) {
               audioManager.playCompletionSound();
-              onComplete();
               setIsCountingUp(true); // Start counting up after completion
+              onComplete(); // Only call onComplete once when transitioning
               return 0;
             }
             

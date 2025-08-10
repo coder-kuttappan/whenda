@@ -31,13 +31,10 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
 
   useEffect(() => {
     if (task) {
-      // Use setTimeout to avoid React warning about state updates during render
-      setTimeout(() => {
-        timer.reset();
-        timer.start();
-      }, 0);
+      timer.reset();
+      timer.start();
     }
-  }, [task?.id]);
+  }, [task?.id, timer]);
 
   // Handle extend amount from transition modal
   useEffect(() => {
