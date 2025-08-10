@@ -14,6 +14,7 @@ interface TransitionModalProps {
   onTakeBreak: (minutes: number) => void;
   isBreakTask: boolean;
   breakStartTime: Date | null;
+  autoPlay: boolean;
 }
 
 export function TransitionModal({
@@ -26,18 +27,25 @@ export function TransitionModal({
   onTakeBreak,
   isBreakTask,
   breakStartTime,
+  autoPlay,
 }: TransitionModalProps) {
-  const [countdown, setCountdown] = useState(5);
+  const [microBreakCountdown, setMicroBreakCountdown] = useState(10);
+  const [isCountingUp, setIsCountingUp] = useState(false);
+  const [overtimeSeconds, setOvertimeSeconds] = useState(0);
 
   useEffect(() => {
-    if (isVisible && !isBreakTask) {
-      // Only auto-proceed for non-break tasks
-      setCountdown(5);
+    if (isVisible && !autoPlay && !isBreakTask) {
+      // Reset states when modal becomes visible
+      setMicroBreakCountdown(10);
+      setIsCountingUp(false);
+      setOvertimeSeconds(0);
+      
+      // Start 10-second micro break countdown
       const interval = setInterval(() => {
-        setCountdown((prev) => {
+        setMicroBreakCountdown((prev) => {
           if (prev <= 1) {
-            clearInterval(interval);
-            onProceedToNext();
+            // Switch to counting up when micro break ends
+            setIsCountingUp(true);
             return 0;
           }
           return prev - 1;
@@ -46,7 +54,18 @@ export function TransitionModal({
 
       return () => clearInterval(interval);
     }
-  }, [isVisible, onProceedToNext, isBreakTask]);
+  }, [isVisible, autoPlay, isBreakTask]);
+
+  // Counting up timer for overtime
+  useEffect(() => {
+    if (isVisible && isCountingUp) {
+      const interval = setInterval(() => {
+        setOvertimeSeconds((prev) => prev + 1);
+      }, 1000);
+
+      return () => clearInterval(interval);
+    }
+  }, [isVisible, isCountingUp]);
 
   const getExtraTime = () => {
     if (!isBreakTask || !breakStartTime || !currentTask) return null;
@@ -65,7 +84,14 @@ export function TransitionModal({
     onExtendTimer(minutes);
   };
 
-  if (!isVisible) return null;
+  // Only show modal when auto-play is disabled or for break tasks
+  if (!isVisible || (autoPlay && !isBreakTask)) return null;
+
+  const formatOvertimeDisplay = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
@@ -74,23 +100,46 @@ export function TransitionModal({
           <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <Check className="w-8 h-8 text-green-600" />
           </div>
-          <h3 className="text-xl font-semibold text-gray-900 mb-2">
-            {isBreakTask ? 'Break Complete!' : 'Task Complete!'}
-          </h3>
-          {!isBreakTask && (
-            <p className="text-gray-600">Moving to next task in</p>
-          )}
-          {isBreakTask && extraTime && extraTime > 0 && (
-            <p className="text-orange-600 font-medium">
-              Took {extraTime} extra minute{extraTime !== 1 ? 's' : ''}
-            </p>
+          
+          {isBreakTask ? (
+            <div>
+              <h2 className="text-xl font-semibold text-gray-900 mb-2">Break Complete!</h2>
+              {extraTime !== null && extraTime > 0 && (
+                <p className="text-sm text-orange-600 mb-2">
+                  You took {extraTime} extra minute{extraTime > 1 ? 's' : ''}
+                </p>
+              )}
+              <p className="text-gray-600 mb-4">Ready to continue with your tasks?</p>
+            </div>
+          ) : (
+            <div>
+              <h2 className="text-xl font-semibold text-gray-900 mb-2">Task Complete!</h2>
+              <p className="text-gray-600 mb-2">"{currentTask?.title}"</p>
+              
+              {isCountingUp ? (
+                <div className="bg-orange-50 rounded-lg p-4 mb-4">
+                  <p className="text-sm text-gray-600 mb-1">Overtime</p>
+                  <p className="text-2xl font-bold text-orange-600">+{formatOvertimeDisplay(overtimeSeconds)}</p>
+                  <p className="text-sm text-gray-500 mt-1">Extra time taken</p>
+                </div>
+              ) : (
+                <div className="bg-blue-50 rounded-lg p-4 mb-4">
+                  <p className="text-sm text-gray-600 mb-1">Micro Break</p>
+                  <p className="text-2xl font-bold text-blue-600">{microBreakCountdown}</p>
+                  <p className="text-sm text-gray-500 mt-1">seconds remaining</p>
+                </div>
+              )}
+              
+              {nextTask && (
+                <div className="bg-gray-50 rounded-lg p-3 mb-4">
+                  <p className="text-sm text-gray-600 mb-1">Next up:</p>
+                  <p className="font-medium text-gray-900">{nextTask.title}</p>
+                  <p className="text-sm text-gray-500">{formatDuration(nextTask.duration)}</p>
+                </div>
+              )}
+            </div>
           )}
         </div>
-
-        {/* Countdown - only for non-break tasks */}
-        {!isBreakTask && (
-          <div className="text-6xl font-bold text-primary mb-6">{countdown}</div>
-        )}
 
         {/* Main Actions */}
         <div className="mb-6 space-y-4">

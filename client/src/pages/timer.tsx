@@ -116,6 +116,7 @@ export default function Timer() {
           }}
           isBreakTask={currentTask?.isBreak || false}
           breakStartTime={breakStartTime}
+          autoPlay={autoPlay}
         />
 
         {/* Auto-play toggle */}

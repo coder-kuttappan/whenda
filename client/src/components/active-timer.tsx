@@ -46,7 +46,7 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
       timer.reset();
       setShouldShowPlayButton(true); // Always show play button when task changes
     }
-  }, [task?.id, task?.title]);
+  }, [task?.id, task?.title, timer]);
 
   // Handle extend amount from transition modal
   useEffect(() => {
