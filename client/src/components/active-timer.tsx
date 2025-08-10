@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Pause, Play, RotateCcw, SkipForward, Plus, Minus } from "lucide-react";
+import { Pause, Play, RotateCcw, SkipForward, Plus, Minus, X } from "lucide-react";
 import { formatTime, formatDuration } from "@/lib/time-parser";
 import { Task } from "@shared/schema";
 import { useTimer } from "@/hooks/use-timer";
@@ -9,11 +9,12 @@ interface ActiveTimerProps {
   task: Task | null;
   onTaskComplete: () => void;
   onSkipTask: () => void;
+  onRemoveTask?: (taskId: string) => void;
   extendAmount?: number;
   className?: string;
 }
 
-export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, className }: ActiveTimerProps) {
+export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, extendAmount, className }: ActiveTimerProps) {
   const [isShaking, setIsShaking] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState("");
@@ -31,11 +32,8 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
 
   useEffect(() => {
     if (task) {
-      const timeoutId = setTimeout(() => {
-        timer.reset();
-        timer.start();
-      }, 0);
-      return () => clearTimeout(timeoutId);
+      timer.reset();
+      // Don't auto-start, let user click play
     }
   }, [task?.id]);
 
@@ -119,7 +117,9 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
   }
 
   const circumference = 2 * Math.PI * 85;
-  const strokeDashoffset = circumference * (1 - timer.progress);
+  // Calculate progress based on time remaining vs initial duration
+  const progress = task ? (timer.timeRemaining / (task.duration * 60)) : 0;
+  const strokeDashoffset = circumference * (1 - progress);
 
   return (
     <div className={`bg-white rounded-xl shadow-lg border border-gray-200 p-8 mb-6 relative ${isShaking ? 'animate-pulse' : ''} ${className}`}>
@@ -238,10 +238,7 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
             )}
           </Button>
           <Button
-            onClick={() => {
-              timer.reset();
-              timer.start();
-            }}
+            onClick={timer.reset}
             variant="secondary"
             className="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
           >
@@ -255,6 +252,14 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
           >
             <SkipForward className="w-4 h-4 mr-2" />
             Later
+          </Button>
+          <Button
+            onClick={() => onRemoveTask && onRemoveTask(task.id)}
+            variant="outline"
+            className="px-6 py-2 border-red-300 text-red-600 hover:bg-red-50 transition-colors"
+          >
+            <X className="w-4 h-4 mr-2" />
+            Delete
           </Button>
         </div>
       </div>

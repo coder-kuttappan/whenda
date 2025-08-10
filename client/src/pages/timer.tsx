@@ -84,6 +84,7 @@ export default function Timer() {
           task={currentTask}
           onTaskComplete={handleTaskComplete}
           onSkipTask={handleSkipTask}
+          onRemoveTask={removeTask}
           extendAmount={extendAmount}
         />
 
