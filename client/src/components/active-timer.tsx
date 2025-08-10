@@ -18,6 +18,7 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState("");
   const svgRef = useRef<SVGSVGElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const timer = useTimer({
     initialDuration: task ? task.duration * 60 : 0,
@@ -49,6 +50,14 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
       timer.pause();
     }
   };
+
+  // Effect to select all text when editing starts
+  useEffect(() => {
+    if (isEditing && inputRef.current) {
+      inputRef.current.focus();
+      inputRef.current.select();
+    }
+  }, [isEditing]);
 
   const handleEditSubmit = () => {
     const minutes = parseInt(editValue);
@@ -121,11 +130,13 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, extendAmount, cl
             <div className="text-center">
               {isEditing ? (
                 <input
+                  ref={inputRef}
                   type="number"
                   value={editValue}
                   onChange={(e) => setEditValue(e.target.value)}
                   onKeyDown={handleEditKeyPress}
                   onBlur={handleEditSubmit}
+                  onFocus={(e) => e.target.select()}
                   className="text-4xl font-bold text-gray-900 bg-transparent border-none outline-none text-center w-20"
                   autoFocus
                   min="0"
