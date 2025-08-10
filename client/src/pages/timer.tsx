@@ -83,7 +83,7 @@ export default function Timer() {
       <div className="max-w-md mx-auto">
         {/* App Header */}
         <header className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">FocusQueue</h1>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Focus Pocus</h1>
           <p className="text-gray-600">Manage your tasks with timers</p>
         </header>
 
