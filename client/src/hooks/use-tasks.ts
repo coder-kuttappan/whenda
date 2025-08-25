@@ -157,7 +157,7 @@ export function useTasks() {
       const completedDate = task.completedAt ? task.completedAt.toLocaleDateString() : 'Unknown date';
       const timeSpentText = `${Math.round(task.timeSpent)}min`;
       const plannedText = formatDuration(task.duration);
-      return `- [x] ${task.title} - Planned: ${plannedText}, Actual: ${timeSpentText} (${completedDate})`;
+      return `- ✓ ${task.title} - Planned: ${plannedText}, Actual: ${timeSpentText} (${completedDate})`;
     }).join('\n');
     
     if (markdown.trim()) {

@@ -10,7 +10,7 @@ interface ActiveTimerProps {
   task: Task | null;
   onTaskComplete: () => void;
   onTaskDone: (taskId: string, timeSpent: number) => void;
-  onSkipTask: () => void;
+  onSkipTask: (timeSpent?: number) => void;
   onRemoveTask?: (taskId: string) => void;
   onUpdateTaskTitle?: (taskId: string, title: string) => void;
   extendAmount?: number;
@@ -471,9 +471,9 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
             <Button
               onClick={() => {
                 // Update time spent before skipping
-                updateTimeSpent();
+                const timeSpent = updateTimeSpent();
                 setStartTime(null);
-                onSkipTask();
+                onSkipTask(timeSpent);
               }}
               variant="ghost"
               size="sm"

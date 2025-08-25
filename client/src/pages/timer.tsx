@@ -57,8 +57,8 @@ export default function Timer() {
     }
   };
 
-  const handleSkipTask = () => {
-    skipCurrentTask();
+  const handleSkipTask = (timeSpent?: number) => {
+    skipCurrentTask(timeSpent);
   };
 
   const handleTaskDone = (taskId: string, timeSpent: number) => {
