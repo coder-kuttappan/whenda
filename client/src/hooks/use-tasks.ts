@@ -126,7 +126,7 @@ export function useTasks() {
     });
   };
 
-  const skipCurrentTask = () => {
+  const skipCurrentTask = (timeSpent?: number) => {
     setTasks(prev => {
       const activeTasks = prev.filter(task => !task.completed);
       if (activeTasks.length === 0) return prev;
@@ -134,13 +134,37 @@ export function useTasks() {
       const currentTask = activeTasks[0];
       const updatedTask = { 
         ...currentTask, 
-        skippedCount: currentTask.skippedCount + 1 
+        skippedCount: currentTask.skippedCount + 1,
+        timeSpent: timeSpent ? Math.round(timeSpent) : currentTask.timeSpent
       };
       
       // Move to end and update skip count
       const otherTasks = prev.filter(task => task.id !== currentTask.id);
       return [...otherTasks, updatedTask];
     });
+  };
+
+  const clearCompletedTasks = () => {
+    setTasks(prev => prev.filter(task => !task.completed));
+  };
+
+  const clearAllTasks = () => {
+    setTasks([]);
+  };
+
+  const copyCompletedTasksAsMarkdown = () => {
+    const markdown = completedTasks.map(task => {
+      const completedDate = task.completedAt ? task.completedAt.toLocaleDateString() : 'Unknown date';
+      const timeSpentText = `${Math.round(task.timeSpent)}min`;
+      const plannedText = formatDuration(task.duration);
+      return `- [x] ${task.title} - Planned: ${plannedText}, Actual: ${timeSpentText} (${completedDate})`;
+    }).join('\n');
+    
+    if (markdown.trim()) {
+      navigator.clipboard.writeText(markdown);
+      return markdown;
+    }
+    return '';
   };
 
   const moveTaskToActive = (taskId: string, currentTimeRemaining?: number) => {
@@ -244,6 +268,9 @@ export function useTasks() {
     skipCurrentTask,
     moveTaskToActive,
     copyQueueAsMarkdown,
+    copyCompletedTasksAsMarkdown,
+    clearCompletedTasks,
+    clearAllTasks,
     createBreakTask,
   };
 }

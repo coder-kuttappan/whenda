@@ -22,6 +22,9 @@ export default function Timer() {
     skipCurrentTask,
     moveTaskToActive,
     copyQueueAsMarkdown,
+    copyCompletedTasksAsMarkdown,
+    clearCompletedTasks,
+    clearAllTasks,
     createBreakTask,
   } = useTasks();
 
@@ -117,6 +120,9 @@ export default function Timer() {
           onReorderTasks={reorderTasks}
           onMoveToActive={moveTaskToActive}
           onCopyQueue={copyQueueAsMarkdown}
+          onCopyLog={copyCompletedTasksAsMarkdown}
+          onClearQueue={clearAllTasks}
+          onClearLog={clearCompletedTasks}
           onAddTask={addTask}
         />
 

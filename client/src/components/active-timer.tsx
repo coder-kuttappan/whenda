@@ -470,10 +470,9 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
           <div className="flex justify-center mt-2">
             <Button
               onClick={() => {
-                if (task && startTime) {
-                  const timeSpent = updateTimeSpent();
-                  // Update task with time spent before skipping
-                }
+                // Update time spent before skipping
+                updateTimeSpent();
+                setStartTime(null);
                 onSkipTask();
               }}
               variant="ghost"

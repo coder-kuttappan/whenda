@@ -32,6 +32,9 @@ interface TaskQueueProps {
   onReorderTasks: (startIndex: number, endIndex: number) => void;
   onMoveToActive: (taskId: string) => void;
   onCopyQueue: () => void;
+  onCopyLog: () => string;
+  onClearQueue: () => void;
+  onClearLog: () => void;
   onAddTask: (task: InsertTask) => void;
 }
 
@@ -183,7 +186,7 @@ function SortableTaskItem({
   );
 }
 
-export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, onReorderTasks, onMoveToActive, onCopyQueue, onAddTask }: TaskQueueProps) {
+export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, onReorderTasks, onMoveToActive, onCopyQueue, onCopyLog, onClearQueue, onClearLog, onAddTask }: TaskQueueProps) {
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDuration, setEditDuration] = useState("");
@@ -338,15 +341,30 @@ export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, o
                 Add Tasks
               </Button>
               {tasks.length > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={onCopyQueue}
-                  className="flex items-center gap-2"
-                >
-                  <Copy size={14} />
-                  Copy Queue
-                </Button>
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={onCopyQueue}
+                    className="flex items-center gap-2"
+                  >
+                    <Copy size={14} />
+                    Copy
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (window.confirm('Clear all tasks in queue? This cannot be undone.')) {
+                        onClearQueue();
+                      }
+                    }}
+                    className="flex items-center gap-2 text-red-600 hover:text-red-800"
+                  >
+                    <X size={14} />
+                    Clear
+                  </Button>
+                </>
               )}
             </div>
           </div>
@@ -426,7 +444,11 @@ export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, o
           )}
         </div>
       ) : (
-        <TaskLog tasks={completedTasks} />
+        <TaskLog 
+          tasks={completedTasks} 
+          onCopyLog={onCopyLog}
+          onClearLog={onClearLog}
+        />
       )}
     </div>
   );
