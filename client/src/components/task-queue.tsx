@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { X, Play, Copy, Plus } from "lucide-react";
 import { Task, InsertTask } from "@shared/schema";
 import { formatDuration, parseDuration, parseTimeFromText } from "@/lib/time-parser";
+import { TaskLog } from "./task-log";
 import {
   DndContext,
   closestCenter,
@@ -25,6 +26,7 @@ import { CSS } from "@dnd-kit/utilities";
 
 interface TaskQueueProps {
   tasks: Task[];
+  completedTasks: Task[];
   onRemoveTask: (taskId: string) => void;
   onUpdateTask: (taskId: string, updates: Partial<InsertTask>) => void;
   onReorderTasks: (startIndex: number, endIndex: number) => void;
@@ -181,13 +183,14 @@ function SortableTaskItem({
   );
 }
 
-export function TaskQueue({ tasks, onRemoveTask, onUpdateTask, onReorderTasks, onMoveToActive, onCopyQueue, onAddTask }: TaskQueueProps) {
+export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, onReorderTasks, onMoveToActive, onCopyQueue, onAddTask }: TaskQueueProps) {
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDuration, setEditDuration] = useState("");
   const [focusField, setFocusField] = useState<'title' | 'duration'>('title');
   const [pasteText, setPasteText] = useState("");
   const [showPasteArea, setShowPasteArea] = useState(false);
+  const [activeTab, setActiveTab] = useState<'queue' | 'log'>('queue');
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -287,167 +290,144 @@ export function TaskQueue({ tasks, onRemoveTask, onUpdateTask, onReorderTasks, o
     setShowPasteArea(false);
   };
 
-  if (tasks.length === 0) {
-    return (
-      <div className="space-y-3">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-gray-900">
-            Queue{" "}
-            <span className="text-gray-500 text-base font-normal">
-              (0 tasks)
-            </span>
-          </h3>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowPasteArea(!showPasteArea)}
-              className="flex items-center gap-2"
-            >
-              <Plus size={14} />
-              Add Tasks
-            </Button>
-          </div>
-        </div>
+  return (
+    <div className="space-y-3">
+      {/* Tab Headers */}
+      <div className="flex border-b border-gray-200">
+        <button
+          onClick={() => setActiveTab('queue')}
+          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === 'queue'
+              ? 'border-blue-600 text-blue-600'
+              : 'border-transparent text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          Queue ({tasks.length} tasks)
+        </button>
+        <button
+          onClick={() => setActiveTab('log')}
+          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === 'log'
+              ? 'border-blue-600 text-blue-600'
+              : 'border-transparent text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          Log ({completedTasks.length} completed)
+        </button>
+      </div>
 
-        {showPasteArea && (
-          <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-3">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Write or paste tasks (markdown, bullets, or line-by-line):
-              </label>
-              <textarea
-                value={pasteText}
-                onChange={(e) => setPasteText(e.target.value)}
-                placeholder="- Task 1 for 25 minutes&#10;- Task 2 for 1 hour&#10;- Task 3 for 45m"
-                className="w-full h-24 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-              />
-            </div>
-            <div className="flex justify-end gap-2">
+      {/* Content based on active tab */}
+      {activeTab === 'queue' ? (
+        <div>
+          {/* Queue Header */}
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-gray-900">
+              Queue{" "}
+              <span className="text-gray-500 text-base font-normal">
+                ({tasks.length} task{tasks.length === 1 ? "" : "s"})
+              </span>
+            </h3>
+            <div className="flex items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  setPasteText("");
-                  setShowPasteArea(false);
-                }}
+                onClick={() => setShowPasteArea(!showPasteArea)}
+                className="flex items-center gap-2"
               >
-                Cancel
-              </Button>
-              <Button
-                size="sm"
-                onClick={handlePasteTasks}
-                disabled={!pasteText.trim()}
-              >
+                <Plus size={14} />
                 Add Tasks
               </Button>
+              {tasks.length > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onCopyQueue}
+                  className="flex items-center gap-2"
+                >
+                  <Copy size={14} />
+                  Copy Queue
+                </Button>
+              )}
             </div>
           </div>
-        )}
-        
-        <div className="text-center py-8 text-gray-500">
-          <p>No tasks in queue</p>
-          <p className="text-sm mt-1">Add tasks using the input above or paste a list</p>
-        </div>
-      </div>
-    );
-  }
 
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-gray-900">
-          Queue{" "}
-          <span className="text-gray-500 text-base font-normal">
-            ({tasks.length} task{tasks.length === 1 ? "" : "s"})
-          </span>
-        </h3>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setShowPasteArea(!showPasteArea)}
-            className="flex items-center gap-2"
-          >
-            <Plus size={14} />
-            Add Tasks
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onCopyQueue}
-            className="flex items-center gap-2"
-          >
-            <Copy size={14} />
-            Copy Queue
-          </Button>
-        </div>
-      </div>
+          {/* Add Tasks Area */}
+          {showPasteArea && (
+            <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-3 mb-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Write or paste tasks (markdown, bullets, or line-by-line):
+                </label>
+                <textarea
+                  value={pasteText}
+                  onChange={(e) => setPasteText(e.target.value)}
+                  placeholder="- Task 1 for 25 minutes&#10;- Task 2 for 1 hour&#10;- Task 3 for 45m"
+                  className="w-full h-24 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setPasteText("");
+                    setShowPasteArea(false);
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={handlePasteTasks}
+                  disabled={!pasteText.trim()}
+                >
+                  Add Tasks
+                </Button>
+              </div>
+            </div>
+          )}
 
-      {showPasteArea && (
-        <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-3 mb-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Write or paste tasks (markdown, bullets, or line-by-line):
-            </label>
-            <textarea
-              value={pasteText}
-              onChange={(e) => setPasteText(e.target.value)}
-              placeholder="- Task 1 for 25 minutes&#10;- Task 2 for 1 hour&#10;- Task 3 for 45m"
-              className="w-full h-24 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-            />
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setPasteText("");
-                setShowPasteArea(false);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              onClick={handlePasteTasks}
-              disabled={!pasteText.trim()}
-            >
-              Add Tasks
-            </Button>
-          </div>
+          {/* Task List or Empty State */}
+          {tasks.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              <p>No tasks in queue</p>
+              <p className="text-sm mt-1">Add tasks using the input above or paste a list</p>
+            </div>
+          ) : (
+            <div className="max-h-96 overflow-y-auto space-y-3">
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
+                  {tasks.map((task, index) => (
+                    <SortableTaskItem
+                      key={task.id}
+                      task={task}
+                      index={index}
+                      isEditing={editingTaskId === task.id}
+                      editTitle={editTitle}
+                      editDuration={editDuration}
+                      focusField={focusField}
+                      onEditStart={handleEditStart}
+                      onEditSave={handleEditSave}
+                      onEditCancel={handleEditCancel}
+                      onKeyPress={handleKeyPress}
+                      onRemove={onRemoveTask}
+                      onTitleChange={setEditTitle}
+                      onDurationChange={setEditDuration}
+                      onMoveToActive={onMoveToActive}
+                    />
+                  ))}
+                </SortableContext>
+              </DndContext>
+            </div>
+          )}
         </div>
+      ) : (
+        <TaskLog tasks={completedTasks} />
       )}
-
-      <div className="max-h-96 overflow-y-auto space-y-3">
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-        >
-          <SortableContext items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
-            {tasks.map((task, index) => (
-              <SortableTaskItem
-                key={task.id}
-                task={task}
-                index={index}
-                isEditing={editingTaskId === task.id}
-                editTitle={editTitle}
-                editDuration={editDuration}
-                focusField={focusField}
-                onEditStart={handleEditStart}
-                onEditSave={handleEditSave}
-                onEditCancel={handleEditCancel}
-                onKeyPress={handleKeyPress}
-                onRemove={onRemoveTask}
-                onTitleChange={setEditTitle}
-                onDurationChange={setEditDuration}
-                onMoveToActive={onMoveToActive}
-              />
-            ))}
-          </SortableContext>
-        </DndContext>
-      </div>
     </div>
   );
 }

@@ -16,6 +16,8 @@ export function useTasks() {
         const parsedTasks = JSON.parse(stored).map((task: any) => ({
           ...task,
           createdAt: new Date(task.createdAt),
+          completedAt: task.completedAt ? new Date(task.completedAt) : undefined,
+          timeSpent: task.timeSpent || 0, // Handle existing tasks without timeSpent field
         }));
         setTasks(parsedTasks);
       }
@@ -41,6 +43,7 @@ export function useTasks() {
       skippedCount: 0,
       isBreak: false,
       createdAt: new Date(),
+      timeSpent: 0,
     };
     setTasks(prev => {
       const activeTasks = prev.filter(task => !task.completed);
@@ -63,9 +66,34 @@ export function useTasks() {
     setTasks(prev => prev.filter(task => task.id !== taskId));
   };
 
-  const completeTask = (taskId: string) => {
+  const completeTask = (taskId: string, timeSpent?: number) => {
     setTasks(prev => prev.map(task => 
-      task.id === taskId ? { ...task, completed: true } : task
+      task.id === taskId ? { 
+        ...task, 
+        completed: true,
+        completedAt: new Date(),
+        timeSpent: timeSpent || task.timeSpent
+      } : task
+    ));
+  };
+
+  const doneTask = (taskId: string, timeSpent: number) => {
+    setTasks(prev => prev.map(task => 
+      task.id === taskId ? { 
+        ...task, 
+        completed: true,
+        completedAt: new Date(),
+        timeSpent: Math.round(timeSpent)
+      } : task
+    ));
+  };
+
+  const logTimeSpent = (taskId: string, timeSpent: number) => {
+    setTasks(prev => prev.map(task => 
+      task.id === taskId ? { 
+        ...task, 
+        timeSpent: Math.round(timeSpent)
+      } : task
     ));
   };
 
@@ -168,9 +196,12 @@ export function useTasks() {
   const activeTasks = tasks.filter(task => !task.completed);
   const currentTask = activeTasks[0] || null;
   const queuedTasks = activeTasks.slice(1);
+  const completedTasks = tasks.filter(task => task.completed).sort((a, b) => 
+    (b.completedAt?.getTime() || 0) - (a.completedAt?.getTime() || 0)
+  );
 
   const createBreakTask = (minutes: number) => {
-    const breakTask = {
+    const breakTask: Task = {
       id: nanoid(),
       title: "Break",
       duration: minutes === 0 ? 1 : minutes, // Use 1 as placeholder for open-ended breaks
@@ -178,6 +209,7 @@ export function useTasks() {
       skippedCount: 0,
       isBreak: true,
       createdAt: new Date(),
+      timeSpent: 0,
     };
     
     setTasks(prev => {
@@ -200,11 +232,14 @@ export function useTasks() {
     activeTasks,
     currentTask,
     queuedTasks,
+    completedTasks,
     addTask,
     removeTask,
     updateTask,
     updateTaskTitle,
     completeTask,
+    doneTask,
+    logTimeSpent,
     reorderTasks,
     skipCurrentTask,
     moveTaskToActive,

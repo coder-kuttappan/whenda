@@ -10,11 +10,14 @@ export default function Timer() {
   const {
     currentTask,
     queuedTasks,
+    completedTasks,
     addTask,
     removeTask,
     updateTask,
     updateTaskTitle,
     completeTask,
+    doneTask,
+    logTimeSpent,
     reorderTasks,
     skipCurrentTask,
     moveTaskToActive,
@@ -55,6 +58,10 @@ export default function Timer() {
     skipCurrentTask();
   };
 
+  const handleTaskDone = (taskId: string, timeSpent: number) => {
+    doneTask(taskId, timeSpent);
+  };
+
   const handleExtendTimer = (minutes: number) => {
     setExtendAmount(minutes);
     setShowTransition(false);
@@ -93,6 +100,7 @@ export default function Timer() {
         <ActiveTimer
           task={currentTask}
           onTaskComplete={handleTaskComplete}
+          onTaskDone={handleTaskDone}
           onSkipTask={handleSkipTask}
           onRemoveTask={removeTask}
           onUpdateTaskTitle={updateTaskTitle}
@@ -102,7 +110,8 @@ export default function Timer() {
 
         {/* Task Queue */}
         <TaskQueue 
-          tasks={queuedTasks} 
+          tasks={queuedTasks}
+          completedTasks={completedTasks}
           onRemoveTask={removeTask}
           onUpdateTask={updateTask}
           onReorderTasks={reorderTasks}

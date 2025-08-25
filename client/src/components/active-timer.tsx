@@ -1,13 +1,15 @@
 import { Button } from "@/components/ui/button";
-import { Pause, Play, RotateCcw, SkipForward, Plus, Minus, X } from "lucide-react";
+import { Pause, Play, RotateCcw, SkipForward, Plus, Minus, X, Check } from "lucide-react";
 import { formatTime, formatDuration } from "@/lib/time-parser";
 import { Task } from "@shared/schema";
 import { useTimer } from "@/hooks/use-timer";
 import { useEffect, useState, useRef, useCallback } from "react";
+import confetti from "canvas-confetti";
 
 interface ActiveTimerProps {
   task: Task | null;
   onTaskComplete: () => void;
+  onTaskDone: (taskId: string, timeSpent: number) => void;
   onSkipTask: () => void;
   onRemoveTask?: (taskId: string) => void;
   onUpdateTaskTitle?: (taskId: string, title: string) => void;
@@ -16,7 +18,7 @@ interface ActiveTimerProps {
   autoStart?: boolean;
 }
 
-export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, onUpdateTaskTitle, extendAmount, className, autoStart }: ActiveTimerProps) {
+export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRemoveTask, onUpdateTaskTitle, extendAmount, className, autoStart }: ActiveTimerProps) {
   const [isShaking, setIsShaking] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState("");
@@ -38,6 +40,8 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
   // Reset timer and show play button when task changes or duration is manually changed
   const [shouldShowPlayButton, setShouldShowPlayButton] = useState(false);
   const [currentTimerDuration, setCurrentTimerDuration] = useState(0);
+  const [startTime, setStartTime] = useState<Date | null>(null);
+  const [totalTimeSpent, setTotalTimeSpent] = useState(0);
 
   // Single effect to handle task changes and auto-start logic
   useEffect(() => {
@@ -48,6 +52,10 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
     const initialDuration = task.duration * 60;
     setCurrentTimerDuration(initialDuration);
     timer.reset();
+    
+    // Reset time tracking for new task
+    setTotalTimeSpent(task.timeSpent || 0);
+    setStartTime(null);
 
     // Determine if this task should auto-start
     const shouldAutoStart = task.isBreak || autoStart;
@@ -58,6 +66,7 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
       setTimeout(() => {
         timer.start();
         setShouldShowPlayButton(false);
+        setStartTime(new Date());
       }, 100);
     } else {
       // Show play button for manual start
@@ -74,9 +83,48 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
       setTimeout(() => {
         timer.start();
         setShouldShowPlayButton(false);
+        setStartTime(new Date());
       }, 100);
     }
   }, [autoStart]);
+
+  // Track time spent when timer starts/stops
+  const updateTimeSpent = useCallback(() => {
+    if (startTime) {
+      const now = new Date();
+      const sessionTime = (now.getTime() - startTime.getTime()) / (1000 * 60); // in minutes
+      setTotalTimeSpent(prev => prev + sessionTime);
+      return totalTimeSpent + sessionTime;
+    }
+    return totalTimeSpent;
+  }, [startTime, totalTimeSpent]);
+
+  const handleDoneClick = () => {
+    if (!task) return;
+    
+    const finalTimeSpent = updateTimeSpent();
+    
+    // Confetti animation
+    confetti({
+      particleCount: 100,
+      spread: 70,
+      origin: { y: 0.6 }
+    });
+    
+    onTaskDone(task.id, finalTimeSpent);
+  };
+
+  const handleTimerStart = () => {
+    timer.start();
+    setShouldShowPlayButton(false);
+    setStartTime(new Date());
+  };
+
+  const handleTimerPause = () => {
+    timer.pause();
+    updateTimeSpent();
+    setStartTime(null);
+  };
 
   // Handle extend amount from transition modal
   useEffect(() => {
@@ -92,7 +140,7 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
     if (!isEditing) {
       setIsEditing(true);
       setEditValue(Math.floor(timer.timeRemaining / 60).toString());
-      timer.pause();
+      handleTimerPause();
       setShouldShowPlayButton(true);
     }
   };
@@ -328,10 +376,7 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
                 {!isEditing && (shouldShowPlayButton || timer.isPaused || !timer.isRunning) && (
                   <div className="mt-2">
                     <Button
-                      onClick={() => {
-                        timer.start();
-                        setShouldShowPlayButton(false);
-                      }}
+                      onClick={handleTimerStart}
                       size="sm"
                       className="w-8 h-8 p-0 bg-green-600 text-white rounded-full hover:bg-green-700 transition-colors"
                     >
@@ -375,10 +420,7 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
             <>
               {(shouldShowPlayButton || timer.isPaused || !timer.isRunning) ? (
                 <Button
-                  onClick={() => {
-                    timer.start();
-                    setShouldShowPlayButton(false);
-                  }}
+                  onClick={handleTimerStart}
                   size="sm"
                   className="px-3 py-1.5 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-xs"
                 >
@@ -387,7 +429,7 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
                 </Button>
               ) : (
                 <Button
-                  onClick={timer.pause}
+                  onClick={handleTimerPause}
                   size="sm"
                   className="px-3 py-1.5 bg-secondary text-white rounded-md hover:bg-blue-700 transition-colors text-xs"
                 >
@@ -397,6 +439,10 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
               )}
               <Button
                 onClick={() => {
+                  if (startTime) {
+                    updateTimeSpent();
+                    setStartTime(null);
+                  }
                   timer.reset();
                   setShouldShowPlayButton(true);
                 }}
@@ -408,17 +454,36 @@ export function ActiveTimer({ task, onTaskComplete, onSkipTask, onRemoveTask, on
                 Reset
               </Button>
               <Button
-                onClick={onSkipTask}
-                variant="destructive"
+                onClick={handleDoneClick}
                 size="sm"
-                className="px-3 py-1.5 bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors text-xs"
+                className="px-3 py-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-xs"
               >
-                <SkipForward className="w-3 h-3 mr-1" />
-                Later
+                <Check className="w-3 h-3 mr-1" />
+                Done
               </Button>
             </>
           )}
         </div>
+
+        {/* Small Later Button - less prominent */}
+        {!isBreakTask && (
+          <div className="flex justify-center mt-2">
+            <Button
+              onClick={() => {
+                if (task && startTime) {
+                  const timeSpent = updateTimeSpent();
+                  // Update task with time spent before skipping
+                }
+                onSkipTask();
+              }}
+              variant="ghost"
+              size="sm"
+              className="px-2 py-1 text-xs text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+            >
+              Skip for Later
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

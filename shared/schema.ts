@@ -8,6 +8,8 @@ export const taskSchema = z.object({
   skippedCount: z.number().default(0),
   isBreak: z.boolean().default(false),
   createdAt: z.date().default(() => new Date()),
+  completedAt: z.date().optional(),
+  timeSpent: z.number().default(0), // in minutes
 });
 
 export const insertTaskSchema = taskSchema.omit({
@@ -16,6 +18,8 @@ export const insertTaskSchema = taskSchema.omit({
   skippedCount: true,
   isBreak: true,
   createdAt: true,
+  completedAt: true,
+  timeSpent: true,
 });
 
 export type Task = z.infer<typeof taskSchema>;
