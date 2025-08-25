@@ -70,6 +70,11 @@ export default function Timer() {
       completeTask(currentTask.id);
     }
     setShowTransition(false);
+    
+    // Reset the auto-start flag after a short delay to prevent it from affecting future tasks
+    setTimeout(() => {
+      setShouldAutoStartNext(false);
+    }, 500);
   };
 
   return (
