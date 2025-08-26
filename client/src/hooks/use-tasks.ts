@@ -78,13 +78,12 @@ export function useTasks() {
   };
 
   const doneTask = (taskId: string, timeSpent: number) => {
-    console.log('doneTask called:', { taskId, timeSpent });
     setTasks(prev => prev.map(task => 
       task.id === taskId ? { 
         ...task, 
         completed: true,
         completedAt: new Date(),
-        timeSpent: Math.round(timeSpent)
+        timeSpent: Number(timeSpent.toFixed(2)) // Keep 2 decimal places instead of rounding to integer
       } : task
     ));
   };
@@ -93,7 +92,7 @@ export function useTasks() {
     setTasks(prev => prev.map(task => 
       task.id === taskId ? { 
         ...task, 
-        timeSpent: Math.round(timeSpent)
+        timeSpent: Number(timeSpent.toFixed(2))
       } : task
     ));
   };

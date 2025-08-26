@@ -62,7 +62,6 @@ export default function Timer() {
   };
 
   const handleTaskDone = (taskId: string, timeSpent: number) => {
-    console.log('handleTaskDone in timer.tsx:', { taskId, timeSpent });
     doneTask(taskId, timeSpent);
   };
 
