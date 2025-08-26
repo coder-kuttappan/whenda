@@ -156,18 +156,21 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
     if (!timer.isRunning || !task || !startTime) return;
     
     const beepInterval = getBeepInterval(task.duration);
+    let localLastBeep = lastBeepTime;
+    
     const checkBeep = setInterval(() => {
       const now = Date.now();
-      const timeSinceLastBeep = (now - lastBeepTime) / 1000;
+      const timeSinceLastBeep = (now - localLastBeep) / 1000;
       
       if (timeSinceLastBeep >= beepInterval) {
         playBeep(600, 0.3, 0.2); // Softer beep during timer
+        localLastBeep = now;
         setLastBeepTime(now);
       }
     }, 1000);
 
     return () => clearInterval(checkBeep);
-  }, [timer.isRunning, task, startTime, lastBeepTime]);
+  }, [timer.isRunning, task, startTime]); // Removed lastBeepTime from dependencies
 
   // Handle timer editing
   const handleTimerClick = () => {
