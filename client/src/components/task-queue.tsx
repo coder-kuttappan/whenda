@@ -88,12 +88,24 @@ function SortableTaskItem({
   };
 
   return (
-    <div className="flex items-center">
-      {/* Drag Handle - outside margin */}
+    <div className="flex items-start gap-4">
+      {/* Time Margin - Calendar Style */}
+      {(task as any).startTime && (task as any).endTime && (
+        <div className="w-16 flex-shrink-0 text-right pt-2">
+          <div className="text-xs text-gray-500 font-medium">
+            {format((task as any).startTime, 'h:mm')}
+          </div>
+          <div className="text-xs text-gray-400 mt-1">
+            {format((task as any).endTime, 'h:mm')}
+          </div>
+        </div>
+      )}
+      
+      {/* Drag Handle */}
       <div 
         {...attributes}
         {...listeners}
-        className="p-1 mr-3 cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded flex flex-col items-center justify-center touch-manipulation"
+        className="p-1 cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded flex flex-col items-center justify-center touch-manipulation mt-2"
         title="Drag to reorder"
       >
         <div className="w-4 h-0.5 bg-gray-400 rounded mb-1"></div>
@@ -104,19 +116,8 @@ function SortableTaskItem({
       <div
         ref={setNodeRef}
         style={style}
-        className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 transition-all duration-300 hover:shadow-md hover:-translate-y-1 flex-1 relative"
+        className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 transition-all duration-300 hover:shadow-md hover:-translate-y-1 flex-1"
       >
-        {/* Start Time Indicator */}
-        {(task as any).startTime && (
-          <div className="absolute -top-2 left-4 bg-gray-600 text-white text-xs px-2 py-1 rounded">
-            {format((task as any).startTime, 'h:mm a')}
-          </div>
-        )}
-        
-        {/* Horizontal timeline line */}
-        {(task as any).startTime && (task as any).endTime && (
-          <div className="absolute left-0 right-0 top-0 h-1 bg-gradient-to-r from-blue-200 to-blue-400 opacity-30"></div>
-        )}
         <div className="flex items-center justify-between">
           <div className="flex-1">
           {isEditing ? (
@@ -174,14 +175,7 @@ function SortableTaskItem({
           )}
         </div>
         
-        {/* End Time Indicator */}
-        {(task as any).endTime && (
-          <div className="absolute -bottom-2 right-4 bg-gray-600 text-white text-xs px-2 py-1 rounded">
-            {format((task as any).endTime, 'h:mm a')}
-          </div>
-        )}
-        
-        <div className="flex items-center gap-2 pt-2">
+        <div className="flex items-center gap-2">
           {!isEditing && (
             <>
               <Button
