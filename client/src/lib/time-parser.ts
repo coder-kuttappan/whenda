@@ -81,3 +81,18 @@ export function parseDuration(input: string): number {
   
   return 0; // Return 0 if no valid duration found
 }
+
+export function formatTimeSpent(totalMinutes: number): string {
+  if (totalMinutes < 1) {
+    return `${Math.round(totalMinutes * 60)}s`;
+  }
+  
+  const minutes = Math.floor(totalMinutes);
+  const seconds = Math.round((totalMinutes - minutes) * 60);
+  
+  if (seconds === 0) {
+    return `${minutes}m`;
+  }
+  
+  return `${minutes}m ${seconds}s`;
+}

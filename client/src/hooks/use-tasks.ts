@@ -78,6 +78,7 @@ export function useTasks() {
   };
 
   const doneTask = (taskId: string, timeSpent: number) => {
+    console.log('doneTask called:', { taskId, timeSpent });
     setTasks(prev => prev.map(task => 
       task.id === taskId ? { 
         ...task, 

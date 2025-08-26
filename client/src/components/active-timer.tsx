@@ -97,6 +97,15 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
       const newTotal = totalTimeSpent + sessionTime;
       setTotalTimeSpent(newTotal);
       
+      // Log the time tracking for debugging
+      console.log('updateTimeSpent called:', {
+        taskId: task.id,
+        sessionTime,
+        totalTimeSpent,
+        newTotal,
+        taskTimeSpent: task.timeSpent
+      });
+      
       // Also update the task in the store immediately
       if (onLogTimeSpent) {
         onLogTimeSpent(task.id, newTotal);
@@ -113,6 +122,13 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
     const finalTimeSpent = updateTimeSpent();
     // Add any existing time spent from previous sessions
     const totalSessionTime = (task.timeSpent || 0) + finalTimeSpent;
+    
+    console.log('handleDoneClick:', {
+      taskId: task.id,
+      finalTimeSpent,
+      existingTimeSpent: task.timeSpent,
+      totalSessionTime
+    });
     
     // Confetti animation
     confetti({

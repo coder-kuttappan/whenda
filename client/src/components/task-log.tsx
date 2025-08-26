@@ -1,5 +1,5 @@
 import { Task } from "@shared/schema";
-import { formatDuration } from "@/lib/time-parser";
+import { formatDuration, formatTimeSpent } from "@/lib/time-parser";
 import { Clock, CheckCircle, Copy, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -94,7 +94,7 @@ export function TaskLog({ tasks, onCopyLog, onClearLog }: TaskLogProps) {
                   </div>
                   <div className="flex items-center gap-1">
                     <Clock className="w-3 h-3" />
-                    Actual: {Math.round(task.timeSpent)} min
+                    Actual: {formatTimeSpent(task.timeSpent)}
                   </div>
                   {task.completedAt && (
                     <div>
@@ -119,7 +119,7 @@ export function TaskLog({ tasks, onCopyLog, onClearLog }: TaskLogProps) {
                     : 'bg-blue-100 text-blue-800'
                 }`}>
                   {task.timeSpent > task.duration 
-                    ? `+${Math.round(task.timeSpent - task.duration)}min over`
+                    ? `+${formatTimeSpent(task.timeSpent - task.duration)} over`
                     : task.timeSpent >= task.duration * 0.8
                     ? 'Good focus'
                     : 'Quick finish'

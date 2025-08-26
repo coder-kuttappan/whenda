@@ -87,13 +87,29 @@ function SortableTaskItem({
   };
 
   return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 transition-all duration-300 hover:shadow-md hover:-translate-y-1"
-    >
-      <div className="flex items-center justify-between">
-        <div className="flex-1">
+    <div className="flex items-center gap-3">
+      {/* Drag Handle */}
+      <div 
+        {...attributes}
+        {...listeners}
+        className="p-2 cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded flex flex-col items-center justify-center"
+        title="Drag to reorder"
+      >
+        <div className="w-1 h-1 bg-gray-400 rounded-full mb-0.5"></div>
+        <div className="w-1 h-1 bg-gray-400 rounded-full mb-0.5"></div>
+        <div className="w-1 h-1 bg-gray-400 rounded-full mb-0.5"></div>
+        <div className="w-1 h-1 bg-gray-400 rounded-full mb-0.5"></div>
+        <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
+      </div>
+      
+      {/* Task Content */}
+      <div
+        ref={setNodeRef}
+        style={style}
+        className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 transition-all duration-300 hover:shadow-md hover:-translate-y-1 flex-1"
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex-1">
           {isEditing ? (
             <div className="space-y-2">
               <input
@@ -149,16 +165,6 @@ function SortableTaskItem({
           )}
         </div>
         <div className="flex items-center gap-2">
-          <div 
-            {...attributes}
-            {...listeners}
-            className="p-1 cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded"
-            title="Drag to reorder"
-          >
-            <div className="w-2 h-2 bg-gray-400 rounded-full mb-1"></div>
-            <div className="w-2 h-2 bg-gray-400 rounded-full mb-1"></div>
-            <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
-          </div>
           <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2 py-1 rounded-full">
             #{index + 2}
           </span>
@@ -192,6 +198,7 @@ function SortableTaskItem({
               </Button>
             </>
           )}
+          </div>
         </div>
       </div>
     </div>
@@ -309,8 +316,8 @@ export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, o
       return null;
     }).filter(Boolean);
     
-    // Add tasks in reverse order so first task ends up first
-    tasksToAdd.reverse().forEach(task => {
+    // Add tasks in correct order - first task should become active
+    tasksToAdd.forEach(task => {
       if (task) {
         onAddTask(task);
       }
