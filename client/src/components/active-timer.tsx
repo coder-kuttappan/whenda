@@ -147,8 +147,8 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
     if (extendAmount && extendAmount !== 0) {
       // extendAmount is in minutes, timer.extend expects minutes
       timer.extend(extendAmount);
-      // Update our tracked duration for display purposes
-      setCurrentTimerDuration(prev => prev + (extendAmount * 60));
+      // For overtime extensions, we need to reset the duration tracking
+      // The timer will now show the extended time correctly
       // Don't change the play button state - keep timer running
     }
   }, [extendAmount, timer]);
@@ -356,8 +356,6 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
           <Button
             onClick={() => {
               timer.extend(-5);
-              setCurrentTimerDuration(prev => Math.max(0, prev - (5 * 60)));
-              setShouldShowPlayButton(true);
             }}
             size="sm"
             variant="outline"
@@ -437,8 +435,6 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
           <Button
             onClick={() => {
               timer.extend(5);
-              setCurrentTimerDuration(prev => prev + (5 * 60));
-              setShouldShowPlayButton(true);
             }}
             size="sm"
             variant="outline"
