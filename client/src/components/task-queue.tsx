@@ -93,12 +93,7 @@ function SortableTaskItem({
       className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 transition-all duration-300 hover:shadow-md hover:-translate-y-1"
     >
       <div className="flex items-center justify-between">
-        <div 
-          className="flex-1"
-          {...attributes}
-          {...listeners}
-          style={{ cursor: isEditing ? 'text' : 'grab' }}
-        >
+        <div className="flex-1">
           {isEditing ? (
             <div className="space-y-2">
               <input
@@ -154,6 +149,16 @@ function SortableTaskItem({
           )}
         </div>
         <div className="flex items-center gap-2">
+          <div 
+            {...attributes}
+            {...listeners}
+            className="p-1 cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded"
+            title="Drag to reorder"
+          >
+            <div className="w-2 h-2 bg-gray-400 rounded-full mb-1"></div>
+            <div className="w-2 h-2 bg-gray-400 rounded-full mb-1"></div>
+            <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+          </div>
           <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2 py-1 rounded-full">
             #{index + 2}
           </span>
@@ -274,8 +279,8 @@ export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, o
     
     const lines = pasteText.split('\n').filter(line => line.trim());
     
-    // Process lines in reverse order to maintain correct order when adding to queue
-    lines.reverse().forEach(line => {
+    // Parse all tasks first
+    const tasksToAdd = lines.map(line => {
       // Clean up markdown, bullet points, and checkboxes
       const cleanLine = line
         .replace(/^[-*+•]\s*/, '') // Remove bullet points
@@ -289,17 +294,25 @@ export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, o
       if (cleanLine) {
         const parsed = parseTimeFromText(cleanLine);
         if (parsed && parsed.taskTitle && parsed.duration > 0) {
-          onAddTask({
+          return {
             title: parsed.taskTitle,
             duration: parsed.duration
-          });
+          };
         } else {
           // If no duration found, default to 25 minutes
-          onAddTask({
+          return {
             title: cleanLine,
             duration: 25
-          });
+          };
         }
+      }
+      return null;
+    }).filter(Boolean);
+    
+    // Add tasks in reverse order so first task ends up first
+    tasksToAdd.reverse().forEach(task => {
+      if (task) {
+        onAddTask(task);
       }
     });
     

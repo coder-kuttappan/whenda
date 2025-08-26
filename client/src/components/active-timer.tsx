@@ -54,8 +54,8 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
     setCurrentTimerDuration(initialDuration);
     timer.reset();
     
-    // Reset time tracking for new task
-    setTotalTimeSpent(task.timeSpent || 0);
+    // Reset time tracking for new task - start fresh for this session
+    setTotalTimeSpent(0);
     setStartTime(null);
 
     // Determine if this task should auto-start
@@ -111,6 +111,8 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
     if (!task) return;
     
     const finalTimeSpent = updateTimeSpent();
+    // Add any existing time spent from previous sessions
+    const totalSessionTime = (task.timeSpent || 0) + finalTimeSpent;
     
     // Confetti animation
     confetti({
@@ -119,7 +121,7 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
       origin: { y: 0.6 }
     });
     
-    onTaskDone(task.id, finalTimeSpent);
+    onTaskDone(task.id, totalSessionTime);
   };
 
   const handleTimerStart = () => {
