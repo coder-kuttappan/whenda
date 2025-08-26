@@ -90,18 +90,21 @@ export function TransitionModal({
     if (!isVisible || !isCountingUp || !currentTask) return;
     
     const beepInterval = getBeepInterval(currentTask.duration);
+    let localLastBeep = lastOvertimeBeep;
+    
     const checkBeep = setInterval(() => {
       const now = Date.now();
-      const timeSinceLastBeep = (now - lastOvertimeBeep) / 1000;
+      const timeSinceLastBeep = (now - localLastBeep) / 1000;
       
       if (timeSinceLastBeep >= beepInterval) {
         playBeep(700, 0.4, 0.25); // Different tone for overtime
+        localLastBeep = now;
         setLastOvertimeBeep(now);
       }
     }, 1000);
 
     return () => clearInterval(checkBeep);
-  }, [isVisible, isCountingUp, currentTask, lastOvertimeBeep]);
+  }, [isVisible, isCountingUp, currentTask]); // Removed lastOvertimeBeep from dependencies
 
   const getExtraTime = () => {
     if (!isBreakTask || !breakStartTime || !currentTask) return null;
