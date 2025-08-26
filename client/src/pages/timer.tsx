@@ -107,6 +107,7 @@ export default function Timer() {
           onSkipTask={handleSkipTask}
           onRemoveTask={removeTask}
           onUpdateTaskTitle={updateTaskTitle}
+          onLogTimeSpent={logTimeSpent}
           extendAmount={extendAmount}
           autoStart={shouldAutoStartNext}
         />

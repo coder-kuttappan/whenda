@@ -12,13 +12,14 @@ interface ActiveTimerProps {
   onTaskDone: (taskId: string, timeSpent: number) => void;
   onSkipTask: (timeSpent?: number) => void;
   onRemoveTask?: (taskId: string) => void;
-  onUpdateTaskTitle?: (taskId: string, title: string) => void;
+  onUpdateTaskTitle?: (taskId: string, title: string, duration?: number) => void;
+  onLogTimeSpent?: (taskId: string, timeSpent: number) => void;
   extendAmount?: number;
   className?: string;
   autoStart?: boolean;
 }
 
-export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRemoveTask, onUpdateTaskTitle, extendAmount, className, autoStart }: ActiveTimerProps) {
+export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRemoveTask, onUpdateTaskTitle, onLogTimeSpent, extendAmount, className, autoStart }: ActiveTimerProps) {
   const [isShaking, setIsShaking] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState("");
@@ -90,14 +91,21 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
 
   // Track time spent when timer starts/stops
   const updateTimeSpent = useCallback(() => {
-    if (startTime) {
+    if (startTime && task) {
       const now = new Date();
       const sessionTime = (now.getTime() - startTime.getTime()) / (1000 * 60); // in minutes
-      setTotalTimeSpent(prev => prev + sessionTime);
-      return totalTimeSpent + sessionTime;
+      const newTotal = totalTimeSpent + sessionTime;
+      setTotalTimeSpent(newTotal);
+      
+      // Also update the task in the store immediately
+      if (onLogTimeSpent) {
+        onLogTimeSpent(task.id, newTotal);
+      }
+      
+      return newTotal;
     }
     return totalTimeSpent;
-  }, [startTime, totalTimeSpent]);
+  }, [startTime, totalTimeSpent, task, onLogTimeSpent]);
 
   const handleDoneClick = () => {
     if (!task) return;
@@ -158,11 +166,14 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
     if (!isNaN(minutes) && minutes >= 0) {
       // Reset timer to exact minutes entered
       timer.reset();
-      if (task) {
+      if (task && onUpdateTaskTitle) {
         const newDurationSeconds = minutes * 60;
         setCurrentTimerDuration(newDurationSeconds);
-        const originalDuration = task.duration;
-        const difference = minutes - originalDuration;
+        
+        // Update the task's duration in the store
+        onUpdateTaskTitle(task.id, task.title, minutes);
+        
+        const difference = minutes - task.duration;
         timer.extend(difference);
         // Don't auto-start, show play button instead
         setShouldShowPlayButton(true);
@@ -409,7 +420,7 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
           {isBreakTask ? (
             // Break task controls - only end break
             <Button
-              onClick={onSkipTask}
+              onClick={() => onSkipTask()}
               className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
             >
               <SkipForward className="w-4 h-4 mr-2" />

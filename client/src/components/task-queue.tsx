@@ -90,13 +90,15 @@ function SortableTaskItem({
     <div
       ref={setNodeRef}
       style={style}
-      {...attributes}
-      {...listeners}
-      className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 transition-all duration-300 hover:shadow-md hover:-translate-y-1 cursor-grab active:cursor-grabbing"
+      className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 transition-all duration-300 hover:shadow-md hover:-translate-y-1"
     >
       <div className="flex items-center justify-between">
-        <div className="flex-1"
-             onClick={(e) => e.stopPropagation()}>
+        <div 
+          className="flex-1"
+          {...attributes}
+          {...listeners}
+          style={{ cursor: isEditing ? 'text' : 'grab' }}
+        >
           {isEditing ? (
             <div className="space-y-2">
               <input
@@ -122,11 +124,14 @@ function SortableTaskItem({
               />
             </div>
           ) : (
-            <div className="cursor-pointer">
+            <div>
               <div className="flex items-center gap-2">
                 <h4 
-                  className="font-medium text-gray-900 hover:text-blue-600 transition-colors"
-                  onClick={() => onEditStart(task, 'title')}
+                  className="font-medium text-gray-900 hover:text-blue-600 transition-colors cursor-pointer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEditStart(task, 'title');
+                  }}
                 >
                   {task.title}
                 </h4>
@@ -137,16 +142,18 @@ function SortableTaskItem({
                 )}
               </div>
               <div 
-                className="text-sm text-gray-500 mt-1 hover:text-blue-500 transition-colors"
-                onClick={() => onEditStart(task, 'duration')}
+                className="text-sm text-gray-500 mt-1 hover:text-blue-500 transition-colors cursor-pointer"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEditStart(task, 'duration');
+                }}
               >
                 {formatDuration(task.duration)}
               </div>
             </div>
           )}
         </div>
-        <div className="flex items-center gap-2"
-             onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2">
           <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2 py-1 rounded-full">
             #{index + 2}
           </span>

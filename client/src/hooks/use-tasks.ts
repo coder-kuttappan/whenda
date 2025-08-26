@@ -103,8 +103,11 @@ export function useTasks() {
     ));
   };
 
-  const updateTaskTitle = (id: string, title: string) => {
-    updateTask(id, { title });
+  const updateTaskTitle = (id: string, title: string, duration?: number) => {
+    updateTask(id, { 
+      title,
+      duration: duration !== undefined ? duration : undefined
+    });
   };
 
   const reorderTasks = (startIndex: number, endIndex: number) => {
