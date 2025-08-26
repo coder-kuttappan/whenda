@@ -39,7 +39,6 @@ export function TransitionModal({
   const [microBreakCountdown, setMicroBreakCountdown] = useState(10);
   const [isCountingUp, setIsCountingUp] = useState(false);
   const [overtimeSeconds, setOvertimeSeconds] = useState(0);
-  const [lastOvertimeBeep, setLastOvertimeBeep] = useState(0);
 
   useEffect(() => {
     if (isVisible && !autoPlay && !isBreakTask) {
@@ -56,7 +55,6 @@ export function TransitionModal({
             setIsCountingUp(true);
             // Play sound when micro break ends
             playBeep(800, 0.5, 0.3);
-            setLastOvertimeBeep(Date.now());
             return 0;
           }
           return prev - 1;
@@ -85,26 +83,6 @@ export function TransitionModal({
     }
   }, [isVisible, isCountingUp, onOvertimeUpdate]);
 
-  // Separate effect for overtime beeping - same logic as timer beeping
-  useEffect(() => {
-    if (!isVisible || !isCountingUp || !currentTask) return;
-    
-    const beepInterval = getBeepInterval(currentTask.duration);
-    let localLastBeep = lastOvertimeBeep;
-    
-    const checkBeep = setInterval(() => {
-      const now = Date.now();
-      const timeSinceLastBeep = (now - localLastBeep) / 1000;
-      
-      if (timeSinceLastBeep >= beepInterval) {
-        playBeep(700, 0.4, 0.25); // Different tone for overtime
-        localLastBeep = now;
-        setLastOvertimeBeep(now);
-      }
-    }, 1000);
-
-    return () => clearInterval(checkBeep);
-  }, [isVisible, isCountingUp, currentTask]); // Removed lastOvertimeBeep from dependencies
 
   const getExtraTime = () => {
     if (!isBreakTask || !breakStartTime || !currentTask) return null;
