@@ -34,6 +34,11 @@ export default function Timer() {
   const [breakStartTime, setBreakStartTime] = useState<Date | null>(null);
   const [shouldAutoStartNext, setShouldAutoStartNext] = useState(false);
   const [currentOvertimeSeconds, setCurrentOvertimeSeconds] = useState(0);
+  const [activeTimerState, setActiveTimerState] = useState<{
+    timeRemaining: number;
+    isRunning: boolean;
+    startTime: Date | null;
+  } | null>(null);
 
   const handleAddTask = (task: InsertTask) => {
     // Auto-start if there's no current task (direct entry)
@@ -113,12 +118,26 @@ export default function Timer() {
           onLogTimeSpent={logTimeSpent}
           extendAmount={extendAmount}
           autoStart={shouldAutoStartNext}
+          onTimerStateChange={(timeRemaining, isRunning, startTime) => {
+            setActiveTimerState({ timeRemaining, isRunning, startTime });
+          }}
         />
 
         {/* Task Queue */}
         <TaskQueue 
           tasks={queuedTasks}
           completedTasks={completedTasks}
+          activeTaskEndTime={(() => {
+            if (!currentTask || !activeTimerState) return undefined;
+            
+            if (activeTimerState.isRunning && activeTimerState.startTime) {
+              // Running: end time = start time + original duration (or current duration)
+              return new Date(activeTimerState.startTime.getTime() + (currentTask.duration * 60 * 1000));
+            } else {
+              // Not running: end time = current time + remaining time
+              return new Date(Date.now() + (activeTimerState.timeRemaining * 1000));
+            }
+          })()}
           onRemoveTask={removeTask}
           onUpdateTask={updateTask}
           onReorderTasks={reorderTasks}

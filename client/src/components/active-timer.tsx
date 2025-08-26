@@ -19,9 +19,10 @@ interface ActiveTimerProps {
   extendAmount?: number;
   className?: string;
   autoStart?: boolean;
+  onTimerStateChange?: (timeRemaining: number, isRunning: boolean, startTime: Date | null) => void;
 }
 
-export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRemoveTask, onUpdateTaskTitle, onLogTimeSpent, extendAmount, className, autoStart }: ActiveTimerProps) {
+export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRemoveTask, onUpdateTaskTitle, onLogTimeSpent, extendAmount, className, autoStart, onTimerStateChange }: ActiveTimerProps) {
   const [isShaking, setIsShaking] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState("");
@@ -151,6 +152,13 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
       setLastExtendAmount(extendAmount);
     }
   }, [extendAmount, lastExtendAmount]);
+
+  // Notify parent component of timer state changes
+  useEffect(() => {
+    if (onTimerStateChange && task) {
+      onTimerStateChange(timer.timeRemaining, timer.isRunning, startTime);
+    }
+  }, [timer.timeRemaining, timer.isRunning, startTime, onTimerStateChange, task]);
 
   // Smart timer beeping - only during active countdown, not overtime
   useEffect(() => {
@@ -339,9 +347,15 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
               >
                 {task.title}
               </h2>
-              {!isBreakTask && startTime && (
+              {!isBreakTask && (
                 <div className="text-xs text-gray-500 mt-1">
-                  {format(startTime, 'h:mm a')} → {format(new Date(startTime.getTime() + currentTimerDuration * 1000), 'h:mm a')}
+                  {timer.isRunning && startTime ? (
+                    // Running: show actual start time → estimated end time
+                    `${format(startTime, 'h:mm a')} → ${format(new Date(startTime.getTime() + currentTimerDuration * 1000), 'h:mm a')}`
+                  ) : (
+                    // Not running: show current time → current time + remaining duration
+                    `${format(new Date(), 'h:mm a')} → ${format(new Date(Date.now() + timer.timeRemaining * 1000), 'h:mm a')}`
+                  )}
                 </div>
               )}
             </div>

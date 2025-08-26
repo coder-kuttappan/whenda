@@ -28,6 +28,7 @@ import { CSS } from "@dnd-kit/utilities";
 interface TaskQueueProps {
   tasks: Task[];
   completedTasks: Task[];
+  activeTaskEndTime?: Date; // When the active task will end
   onRemoveTask: (taskId: string) => void;
   onUpdateTask: (taskId: string, updates: Partial<InsertTask>) => void;
   onReorderTasks: (startIndex: number, endIndex: number) => void;
@@ -210,12 +211,14 @@ function calculateTotalListTime(tasks: Task[]): number {
   return tasks.reduce((total, task) => total + task.duration, 0);
 }
 
-function calculateTaskStartEndTimes(tasks: Task[], baseTime = new Date()) {
-  let cumulativeTime = 0;
+function calculateTaskStartEndTimes(tasks: Task[], activeTaskEndTime?: Date) {
+  // Start chaining from active task's end time, or current time if no active task
+  let currentTime = activeTaskEndTime || new Date();
+  
   return tasks.map((task, index) => {
-    const startTime = addMinutes(baseTime, cumulativeTime);
-    const endTime = addMinutes(baseTime, cumulativeTime + task.duration);
-    cumulativeTime += task.duration;
+    const startTime = new Date(currentTime);
+    const endTime = addMinutes(startTime, task.duration);
+    currentTime = endTime; // Next task starts when this one ends
     return {
       ...task,
       startTime,
@@ -226,7 +229,7 @@ function calculateTaskStartEndTimes(tasks: Task[], baseTime = new Date()) {
   });
 }
 
-export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, onReorderTasks, onMoveToActive, onCopyQueue, onCopyLog, onClearQueue, onClearLog, onAddTask }: TaskQueueProps) {
+export function TaskQueue({ tasks, completedTasks, activeTaskEndTime, onRemoveTask, onUpdateTask, onReorderTasks, onMoveToActive, onCopyQueue, onCopyLog, onClearQueue, onClearLog, onAddTask }: TaskQueueProps) {
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDuration, setEditDuration] = useState("");
@@ -401,22 +404,22 @@ export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, o
                 <>
                   <Button
                     variant="outline"
-                    size="xs"
+                    size="sm"
                     onClick={onCopyQueue}
-                    className="flex items-center gap-1 px-2 py-1"
+                    className="flex items-center gap-1 px-2 py-1 h-7 text-xs"
                   >
                     <Copy size={12} />
                     Copy
                   </Button>
                   <Button
                     variant="outline"
-                    size="xs"
+                    size="sm"
                     onClick={() => {
                       if (window.confirm('Clear all tasks in queue? This cannot be undone.')) {
                         onClearQueue();
                       }
                     }}
-                    className="flex items-center gap-1 px-2 py-1 text-red-600 hover:text-red-800"
+                    className="flex items-center gap-1 px-2 py-1 h-7 text-xs text-red-600 hover:text-red-800"
                   >
                     <X size={12} />
                     Clear
@@ -476,7 +479,7 @@ export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, o
                 onDragEnd={handleDragEnd}
               >
                 <SortableContext items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
-                  {calculateTaskStartEndTimes(tasks).map((task, index) => (
+                  {calculateTaskStartEndTimes(tasks, activeTaskEndTime).map((task, index) => (
                     <SortableTaskItem
                       key={task.id}
                       task={task}
