@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
 import { Task } from "@shared/schema";
 import { formatDuration } from "@/lib/time-parser";
+import { playBeep, getBeepInterval } from "@/lib/audio-utils";
 
 interface TransitionModalProps {
   isVisible: boolean;
@@ -38,6 +39,7 @@ export function TransitionModal({
   const [microBreakCountdown, setMicroBreakCountdown] = useState(10);
   const [isCountingUp, setIsCountingUp] = useState(false);
   const [overtimeSeconds, setOvertimeSeconds] = useState(0);
+  const [lastOvertimeBeep, setLastOvertimeBeep] = useState(0);
 
   useEffect(() => {
     if (isVisible && !autoPlay && !isBreakTask) {
@@ -53,16 +55,8 @@ export function TransitionModal({
             // Switch to counting up when micro break ends
             setIsCountingUp(true);
             // Play sound when micro break ends
-            const context = new (window.AudioContext || window.webkitAudioContext)();
-            const oscillator = context.createOscillator();
-            const gain = context.createGain();
-            oscillator.connect(gain);
-            gain.connect(context.destination);
-            oscillator.frequency.setValueAtTime(800, context.currentTime);
-            gain.gain.setValueAtTime(0.3, context.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.5);
-            oscillator.start(context.currentTime);
-            oscillator.stop(context.currentTime + 0.5);
+            playBeep(800, 0.5, 0.3);
+            setLastOvertimeBeep(Date.now());
             return 0;
           }
           return prev - 1;
@@ -83,13 +77,24 @@ export function TransitionModal({
           if (onOvertimeUpdate) {
             onOvertimeUpdate(newValue);
           }
+          
+          // Check for beep interval during overtime
+          if (currentTask) {
+            const beepInterval = getBeepInterval(currentTask.duration);
+            const now = Date.now();
+            if ((now - lastOvertimeBeep) / 1000 >= beepInterval) {
+              playBeep(700, 0.4, 0.25); // Slightly different tone for overtime
+              setLastOvertimeBeep(now);
+            }
+          }
+          
           return newValue;
         });
       }, 1000);
 
       return () => clearInterval(interval);
     }
-  }, [isVisible, isCountingUp, onOvertimeUpdate]);
+  }, [isVisible, isCountingUp, onOvertimeUpdate, currentTask, lastOvertimeBeep]);
 
   const getExtraTime = () => {
     if (!isBreakTask || !breakStartTime || !currentTask) return null;

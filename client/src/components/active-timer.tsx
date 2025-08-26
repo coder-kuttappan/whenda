@@ -5,6 +5,7 @@ import { Task } from "@shared/schema";
 import { useTimer } from "@/hooks/use-timer";
 import { useEffect, useState, useRef, useCallback } from "react";
 import confetti from "canvas-confetti";
+import { playBeep, getBeepInterval } from "@/lib/audio-utils";
 
 interface ActiveTimerProps {
   task: Task | null;
@@ -43,6 +44,7 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
   const [currentTimerDuration, setCurrentTimerDuration] = useState(0);
   const [startTime, setStartTime] = useState<Date | null>(null);
   const [totalTimeSpent, setTotalTimeSpent] = useState(0);
+  const [lastBeepTime, setLastBeepTime] = useState(0);
 
   // Single effect to handle task changes and auto-start logic
   useEffect(() => {
@@ -129,7 +131,9 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
   const handleTimerStart = () => {
     timer.start();
     setShouldShowPlayButton(false);
-    setStartTime(new Date());
+    const now = new Date();
+    setStartTime(now);
+    setLastBeepTime(now.getTime());
   };
 
   const handleTimerPause = () => {
@@ -146,6 +150,24 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
       setShouldShowPlayButton(true); // Show play button after extending
     }
   }, [extendAmount, timer]);
+
+  // Beep at intervals during timer
+  useEffect(() => {
+    if (!timer.isRunning || !task || !startTime) return;
+    
+    const beepInterval = getBeepInterval(task.duration);
+    const checkBeep = setInterval(() => {
+      const now = Date.now();
+      const timeSinceLastBeep = (now - lastBeepTime) / 1000;
+      
+      if (timeSinceLastBeep >= beepInterval) {
+        playBeep(600, 0.3, 0.2); // Softer beep during timer
+        setLastBeepTime(now);
+      }
+    }, 1000);
+
+    return () => clearInterval(checkBeep);
+  }, [timer.isRunning, task, startTime, lastBeepTime]);
 
   // Handle timer editing
   const handleTimerClick = () => {
