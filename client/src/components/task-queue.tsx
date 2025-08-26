@@ -87,19 +87,16 @@ function SortableTaskItem({
   };
 
   return (
-    <div className="flex items-center gap-3">
-      {/* Drag Handle */}
+    <div className="flex items-center">
+      {/* Drag Handle - outside margin */}
       <div 
         {...attributes}
         {...listeners}
-        className="p-2 cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded flex flex-col items-center justify-center"
+        className="p-1 mr-3 cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded flex flex-col items-center justify-center touch-manipulation"
         title="Drag to reorder"
       >
-        <div className="w-1 h-1 bg-gray-400 rounded-full mb-0.5"></div>
-        <div className="w-1 h-1 bg-gray-400 rounded-full mb-0.5"></div>
-        <div className="w-1 h-1 bg-gray-400 rounded-full mb-0.5"></div>
-        <div className="w-1 h-1 bg-gray-400 rounded-full mb-0.5"></div>
-        <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
+        <div className="w-4 h-0.5 bg-gray-400 rounded mb-1"></div>
+        <div className="w-4 h-0.5 bg-gray-400 rounded"></div>
       </div>
       
       {/* Task Content */}

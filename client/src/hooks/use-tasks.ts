@@ -55,9 +55,9 @@ export function useTasks() {
         return [newTask, ...completedTasks];
       }
       
-      // Otherwise, add it as the first in the queue (second position overall)
+      // Otherwise, add it to the end of the queue
       const queuedTasks = activeTasks.slice(1);
-      return [currentTask, newTask, ...queuedTasks, ...completedTasks];
+      return [currentTask, ...queuedTasks, newTask, ...completedTasks];
     });
     return newTask;
   };

@@ -148,7 +148,8 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
 
   const handleTimerPause = () => {
     timer.pause();
-    updateTimeSpent();
+    const timeSpent = updateTimeSpent();
+    console.log('Timer paused, time spent:', timeSpent);
     setStartTime(null);
   };
 

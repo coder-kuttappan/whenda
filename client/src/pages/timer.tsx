@@ -62,6 +62,7 @@ export default function Timer() {
   };
 
   const handleTaskDone = (taskId: string, timeSpent: number) => {
+    console.log('handleTaskDone in timer.tsx:', { taskId, timeSpent });
     doneTask(taskId, timeSpent);
   };
 
@@ -143,7 +144,7 @@ export default function Timer() {
           onDone={() => {
             if (currentTask) {
               // Use Done functionality instead of just completing
-              handleTaskDone(currentTask.id, currentTask.timeSpent);
+              handleTaskDone(currentTask.id, 0); // No time tracking in transition modal
             }
             setShowTransition(false);
           }}
