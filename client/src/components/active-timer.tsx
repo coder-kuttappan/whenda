@@ -147,7 +147,8 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
     if (extendAmount && extendAmount !== 0) {
       // extendAmount is in minutes, timer.extend expects minutes
       timer.extend(extendAmount);
-      // Don't modify currentTimerDuration - let the timer handle its own state
+      // Update our tracked duration for display purposes
+      setCurrentTimerDuration(prev => prev + (extendAmount * 60));
       setShouldShowPlayButton(true); // Show play button after extending
     }
   }, [extendAmount, timer]);
