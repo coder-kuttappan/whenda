@@ -139,6 +139,13 @@ export default function Timer() {
             setBreakStartTime(new Date());
             setShowTransition(false);
           }}
+          onDone={() => {
+            if (currentTask) {
+              // Use Done functionality instead of just completing
+              handleTaskDone(currentTask.id, currentTask.timeSpent);
+            }
+            setShowTransition(false);
+          }}
           isBreakTask={currentTask?.isBreak || false}
           breakStartTime={breakStartTime}
           autoPlay={autoPlay}

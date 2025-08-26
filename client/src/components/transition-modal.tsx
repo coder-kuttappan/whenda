@@ -12,6 +12,7 @@ interface TransitionModalProps {
   onProceedToNext: () => void;
   onPause: () => void;
   onTakeBreak: (minutes: number) => void;
+  onDone?: () => void;
   isBreakTask: boolean;
   breakStartTime: Date | null;
   autoPlay: boolean;
@@ -25,6 +26,7 @@ export function TransitionModal({
   onProceedToNext,
   onPause,
   onTakeBreak,
+  onDone,
   isBreakTask,
   breakStartTime,
   autoPlay,
@@ -153,16 +155,24 @@ export function TransitionModal({
             </Button>
           </div>
         ) : (
-          <div className="flex justify-center gap-4 mb-6">
+          <div className="flex justify-center gap-3 mb-6">
+            {onDone && (
+              <Button
+                onClick={onDone}
+                className="px-6 py-3 bg-purple-600 text-white hover:bg-purple-700 rounded-lg"
+              >
+                Done
+              </Button>
+            )}
             <Button
               onClick={() => onTakeBreak(0)} // 0 means open-ended break
-              className="px-8 py-3 bg-green-600 text-white hover:bg-green-700 rounded-lg"
+              className="px-6 py-3 bg-green-600 text-white hover:bg-green-700 rounded-lg"
             >
               Break
             </Button>
             <Button
               onClick={onProceedToNext}
-              className="px-8 py-3 bg-blue-600 text-white hover:bg-blue-700 rounded-lg"
+              className="px-6 py-3 bg-blue-600 text-white hover:bg-blue-700 rounded-lg"
             >
               Next
             </Button>

@@ -215,9 +215,15 @@ export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, o
     
     // Check if title contains duration (like when creating tasks)
     const parsed = parseTimeFromText(editTitle);
-    if (parsed) {
+    if (parsed && parsed.taskTitle && parsed.duration > 0) {
       finalTitle = parsed.taskTitle;
       finalDuration = parsed.duration;
+    }
+    
+    // Also check if duration field has natural language
+    const durationParsed = parseTimeFromText(editDuration);
+    if (durationParsed && durationParsed.duration > 0) {
+      finalDuration = durationParsed.duration;
     }
     
     if (finalTitle && finalDuration > 0) {
@@ -261,7 +267,8 @@ export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, o
     
     const lines = pasteText.split('\n').filter(line => line.trim());
     
-    lines.forEach(line => {
+    // Process lines in reverse order to maintain correct order when adding to queue
+    lines.reverse().forEach(line => {
       // Clean up markdown, bullet points, and checkboxes
       const cleanLine = line
         .replace(/^[-*+•]\s*/, '') // Remove bullet points
