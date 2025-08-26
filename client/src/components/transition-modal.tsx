@@ -77,24 +77,31 @@ export function TransitionModal({
           if (onOvertimeUpdate) {
             onOvertimeUpdate(newValue);
           }
-          
-          // Check for beep interval during overtime (only check every 5 seconds to avoid excessive checks)
-          if (currentTask && newValue % 5 === 0) {
-            const beepInterval = getBeepInterval(currentTask.duration);
-            const now = Date.now();
-            if ((now - lastOvertimeBeep) / 1000 >= beepInterval) {
-              playBeep(700, 0.4, 0.25); // Slightly different tone for overtime
-              setLastOvertimeBeep(now);
-            }
-          }
-          
           return newValue;
         });
       }, 1000);
 
       return () => clearInterval(interval);
     }
-  }, [isVisible, isCountingUp, onOvertimeUpdate, currentTask, lastOvertimeBeep]);
+  }, [isVisible, isCountingUp, onOvertimeUpdate]);
+
+  // Separate effect for overtime beeping - same logic as timer beeping
+  useEffect(() => {
+    if (!isVisible || !isCountingUp || !currentTask) return;
+    
+    const beepInterval = getBeepInterval(currentTask.duration);
+    const checkBeep = setInterval(() => {
+      const now = Date.now();
+      const timeSinceLastBeep = (now - lastOvertimeBeep) / 1000;
+      
+      if (timeSinceLastBeep >= beepInterval) {
+        playBeep(700, 0.4, 0.25); // Different tone for overtime
+        setLastOvertimeBeep(now);
+      }
+    }, 1000);
+
+    return () => clearInterval(checkBeep);
+  }, [isVisible, isCountingUp, currentTask, lastOvertimeBeep]);
 
   const getExtraTime = () => {
     if (!isBreakTask || !breakStartTime || !currentTask) return null;
