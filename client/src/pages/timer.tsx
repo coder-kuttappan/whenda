@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { TaskInput } from "@/components/task-input";
 import { ActiveTimer } from "@/components/active-timer";
 import { TaskQueue } from "@/components/task-queue";
@@ -118,9 +118,9 @@ export default function Timer() {
           onLogTimeSpent={logTimeSpent}
           extendAmount={extendAmount}
           autoStart={shouldAutoStartNext}
-          onTimerStateChange={(timeRemaining, isRunning, startTime) => {
+          onTimerStateChange={useCallback((timeRemaining: number, isRunning: boolean, startTime: Date | null) => {
             setActiveTimerState({ timeRemaining, isRunning, startTime });
-          }}
+          }, [])}
         />
 
         {/* Task Queue */}
