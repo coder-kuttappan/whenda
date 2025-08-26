@@ -35,7 +35,7 @@ export function useTasks() {
     }
   }, [tasks]);
 
-  const addTask = (insertTask: InsertTask) => {
+  const addTask = (insertTask: InsertTask, shouldAutoStart: boolean = false) => {
     const newTask: Task = {
       ...insertTask,
       id: nanoid(),
@@ -44,6 +44,7 @@ export function useTasks() {
       isBreak: false,
       createdAt: new Date(),
       timeSpent: 0,
+      autoStart: shouldAutoStart, // Add flag for auto-starting
     };
     setTasks(prev => {
       const activeTasks = prev.filter(task => !task.completed);

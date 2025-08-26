@@ -61,8 +61,8 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
     setStartTime(null);
 
     // Determine if this task should auto-start
-    const shouldAutoStart = task.isBreak || autoStart;
-    console.log('Task changed:', task.title, 'shouldAutoStart:', shouldAutoStart, 'isBreak:', task.isBreak, 'autoStart:', autoStart);
+    const shouldAutoStart = task.isBreak || autoStart || task.autoStart;
+    console.log('Task changed:', task.title, 'shouldAutoStart:', shouldAutoStart, 'isBreak:', task.isBreak, 'autoStart:', autoStart, 'task.autoStart:', task.autoStart);
 
     if (shouldAutoStart) {
       // Auto-start the task

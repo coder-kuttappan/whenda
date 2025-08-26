@@ -36,7 +36,9 @@ export default function Timer() {
   const [currentOvertimeSeconds, setCurrentOvertimeSeconds] = useState(0);
 
   const handleAddTask = (task: InsertTask) => {
-    addTask(task);
+    // Auto-start if there's no current task (direct entry)
+    const shouldAutoStart = !currentTask;
+    addTask(task, shouldAutoStart);
   };
 
   const handleTaskComplete = () => {

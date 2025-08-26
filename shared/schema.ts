@@ -7,6 +7,7 @@ export const taskSchema = z.object({
   completed: z.boolean().default(false),
   skippedCount: z.number().default(0),
   isBreak: z.boolean().default(false),
+  autoStart: z.boolean().default(false),
   createdAt: z.date().default(() => new Date()),
   completedAt: z.date().optional(),
   timeSpent: z.number().default(0), // in minutes
@@ -17,6 +18,7 @@ export const insertTaskSchema = taskSchema.omit({
   completed: true,
   skippedCount: true,
   isBreak: true,
+  autoStart: true,
   createdAt: true,
   completedAt: true,
   timeSpent: true,

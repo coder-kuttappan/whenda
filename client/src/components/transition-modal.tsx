@@ -78,8 +78,8 @@ export function TransitionModal({
             onOvertimeUpdate(newValue);
           }
           
-          // Check for beep interval during overtime
-          if (currentTask) {
+          // Check for beep interval during overtime (only check every 5 seconds to avoid excessive checks)
+          if (currentTask && newValue % 5 === 0) {
             const beepInterval = getBeepInterval(currentTask.duration);
             const now = Date.now();
             if ((now - lastOvertimeBeep) / 1000 >= beepInterval) {
