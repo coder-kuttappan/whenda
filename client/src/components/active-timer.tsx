@@ -145,8 +145,9 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
   // Handle extend amount from transition modal
   useEffect(() => {
     if (extendAmount && extendAmount !== 0) {
+      // extendAmount is in minutes, timer.extend expects minutes
       timer.extend(extendAmount);
-      setCurrentTimerDuration(prev => prev + (extendAmount * 60));
+      // Don't modify currentTimerDuration - let the timer handle its own state
       setShouldShowPlayButton(true); // Show play button after extending
     }
   }, [extendAmount, timer]);
