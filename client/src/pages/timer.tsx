@@ -33,6 +33,7 @@ export default function Timer() {
   const [autoPlay, setAutoPlay] = useState(false); // Default to false so users see micro break
   const [breakStartTime, setBreakStartTime] = useState<Date | null>(null);
   const [shouldAutoStartNext, setShouldAutoStartNext] = useState(false);
+  const [currentOvertimeSeconds, setCurrentOvertimeSeconds] = useState(0);
 
   const handleAddTask = (task: InsertTask) => {
     addTask(task);
@@ -142,14 +143,19 @@ export default function Timer() {
           }}
           onDone={() => {
             if (currentTask) {
-              // Use Done functionality instead of just completing
-              handleTaskDone(currentTask.id, 0); // No time tracking in transition modal
+              // Calculate actual time spent including overtime
+              const plannedMinutes = currentTask.duration;
+              const overtimeMinutes = currentOvertimeSeconds / 60;
+              const totalTimeSpent = plannedMinutes + overtimeMinutes;
+              handleTaskDone(currentTask.id, totalTimeSpent);
             }
             setShowTransition(false);
           }}
           isBreakTask={currentTask?.isBreak || false}
           breakStartTime={breakStartTime}
           autoPlay={autoPlay}
+          overtimeSeconds={currentOvertimeSeconds}
+          onOvertimeUpdate={setCurrentOvertimeSeconds}
         />
 
         {/* Auto-play toggle */}

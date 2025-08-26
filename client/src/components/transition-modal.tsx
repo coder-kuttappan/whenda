@@ -16,6 +16,8 @@ interface TransitionModalProps {
   isBreakTask: boolean;
   breakStartTime: Date | null;
   autoPlay: boolean;
+  overtimeSeconds?: number;
+  onOvertimeUpdate?: (seconds: number) => void;
 }
 
 export function TransitionModal({
@@ -30,6 +32,8 @@ export function TransitionModal({
   isBreakTask,
   breakStartTime,
   autoPlay,
+  overtimeSeconds: parentOvertimeSeconds,
+  onOvertimeUpdate,
 }: TransitionModalProps) {
   const [microBreakCountdown, setMicroBreakCountdown] = useState(10);
   const [isCountingUp, setIsCountingUp] = useState(false);
@@ -48,6 +52,17 @@ export function TransitionModal({
           if (prev <= 1) {
             // Switch to counting up when micro break ends
             setIsCountingUp(true);
+            // Play sound when micro break ends
+            const context = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = context.createOscillator();
+            const gain = context.createGain();
+            oscillator.connect(gain);
+            gain.connect(context.destination);
+            oscillator.frequency.setValueAtTime(800, context.currentTime);
+            gain.gain.setValueAtTime(0.3, context.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.5);
+            oscillator.start(context.currentTime);
+            oscillator.stop(context.currentTime + 0.5);
             return 0;
           }
           return prev - 1;
@@ -62,12 +77,19 @@ export function TransitionModal({
   useEffect(() => {
     if (isVisible && isCountingUp) {
       const interval = setInterval(() => {
-        setOvertimeSeconds((prev) => prev + 1);
+        setOvertimeSeconds((prev) => {
+          const newValue = prev + 1;
+          // Update parent component with overtime seconds
+          if (onOvertimeUpdate) {
+            onOvertimeUpdate(newValue);
+          }
+          return newValue;
+        });
       }, 1000);
 
       return () => clearInterval(interval);
     }
-  }, [isVisible, isCountingUp]);
+  }, [isVisible, isCountingUp, onOvertimeUpdate]);
 
   const getExtraTime = () => {
     if (!isBreakTask || !breakStartTime || !currentTask) return null;
