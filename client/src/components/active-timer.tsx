@@ -142,16 +142,14 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
     setStartTime(null);
   };
 
-  // Handle extend amount from transition modal
+  // Handle extend amount from transition modal - only trigger on positive values
+  const [lastExtendAmount, setLastExtendAmount] = useState(0);
   useEffect(() => {
-    if (extendAmount && extendAmount !== 0) {
-      // extendAmount is in minutes, timer.extend expects minutes
+    if (extendAmount && extendAmount !== 0 && extendAmount !== lastExtendAmount) {
       timer.extend(extendAmount);
-      // For overtime extensions, we need to reset the duration tracking
-      // The timer will now show the extended time correctly
-      // Don't change the play button state - keep timer running
+      setLastExtendAmount(extendAmount);
     }
-  }, [extendAmount, timer]);
+  }, [extendAmount, lastExtendAmount]);
 
   // Smart timer beeping - only during active countdown, not overtime
   useEffect(() => {

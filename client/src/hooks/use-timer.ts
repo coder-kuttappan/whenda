@@ -44,22 +44,15 @@ export function useTimer({ initialDuration, onComplete, onTick }: UseTimerProps)
 
   const extend = useCallback((additionalMinutes: number) => {
     const additionalSeconds = additionalMinutes * 60;
-    
     setTimeRemaining(prev => {
-      const newTimeRemaining = prev + additionalSeconds;
-      console.log(`Timer extend: ${additionalMinutes}min, prev=${prev}, new=${newTimeRemaining}`);
-      return newTimeRemaining;
-    });
-    
-    // Check if we need to exit counting up mode separately
-    setIsCountingUp(prev => {
-      if (prev && timeRemaining + additionalSeconds > 0) {
-        console.log('Exiting counting up mode');
-        return false;
+      const newTime = prev + additionalSeconds;
+      // If we were counting up (overtime) and adding time makes it positive, stop counting up
+      if (isCountingUp && newTime > 0) {
+        setIsCountingUp(false);
       }
-      return prev;
+      return newTime;
     });
-  }, []); // Empty dependency array to prevent infinite loops
+  }, [isCountingUp]);
 
   // Timer logic
   useEffect(() => {
