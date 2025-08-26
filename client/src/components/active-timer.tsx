@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Pause, Play, RotateCcw, SkipForward, Plus, Minus, X, Check } from "lucide-react";
 import { formatTime, formatDuration } from "@/lib/time-parser";
+import { format } from "date-fns";
 import { Task } from "@shared/schema";
 import { useTimer } from "@/hooks/use-timer";
 import { useEffect, useState, useRef, useCallback } from "react";
@@ -316,27 +317,36 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
 
   return (
     <div className={`bg-white rounded-xl shadow-lg border border-gray-200 p-6 mb-6 relative ${isShaking ? 'animate-pulse' : ''} ${className}`}>
-      {/* Task Title with Delete Button */}
+      {/* Task Title with Delete Button and Time Range */}
       <div className="flex items-center justify-between mb-4">
-        {isEditingTitle ? (
-          <input
-            ref={titleInputRef}
-            type="text"
-            value={titleValue}
-            onChange={(e) => setTitleValue(e.target.value)}
-            onKeyDown={handleTitleKeyPress}
-            onBlur={handleTitleSubmit}
-            className="text-xl font-semibold text-gray-900 bg-transparent border-b border-gray-300 outline-none flex-1 mr-2"
-            autoFocus
-          />
-        ) : (
-          <h2 
-            className="text-xl font-semibold text-gray-900 cursor-pointer hover:text-blue-600 transition-colors flex-1"
-            onClick={handleTitleClick}
-          >
-            {task.title}
-          </h2>
-        )}
+        <div className="flex-1">
+          {isEditingTitle ? (
+            <input
+              ref={titleInputRef}
+              type="text"
+              value={titleValue}
+              onChange={(e) => setTitleValue(e.target.value)}
+              onKeyDown={handleTitleKeyPress}
+              onBlur={handleTitleSubmit}
+              className="text-xl font-semibold text-gray-900 bg-transparent border-b border-gray-300 outline-none flex-1 mr-2"
+              autoFocus
+            />
+          ) : (
+            <div>
+              <h2 
+                className="text-xl font-semibold text-gray-900 cursor-pointer hover:text-blue-600 transition-colors"
+                onClick={handleTitleClick}
+              >
+                {task.title}
+              </h2>
+              {!isBreakTask && startTime && (
+                <div className="text-xs text-gray-500 mt-1">
+                  {format(startTime, 'h:mm a')} → {format(new Date(startTime.getTime() + task.duration * 60000), 'h:mm a')}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
         <Button
           onClick={() => onRemoveTask && onRemoveTask(task.id)}
           variant="ghost"

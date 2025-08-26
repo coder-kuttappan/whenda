@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { X, Play, Copy, Plus } from "lucide-react";
 import { Task, InsertTask } from "@shared/schema";
 import { formatDuration, parseDuration, parseTimeFromText } from "@/lib/time-parser";
+import { addMinutes, format } from "date-fns";
 import { TaskLog } from "./task-log";
 import {
   DndContext,
@@ -103,8 +104,19 @@ function SortableTaskItem({
       <div
         ref={setNodeRef}
         style={style}
-        className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 transition-all duration-300 hover:shadow-md hover:-translate-y-1 flex-1"
+        className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 transition-all duration-300 hover:shadow-md hover:-translate-y-1 flex-1 relative"
       >
+        {/* Start Time Indicator */}
+        {(task as any).startTime && (
+          <div className="absolute -top-2 left-4 bg-gray-600 text-white text-xs px-2 py-1 rounded">
+            {format((task as any).startTime, 'h:mm a')}
+          </div>
+        )}
+        
+        {/* Horizontal timeline line */}
+        {(task as any).startTime && (task as any).endTime && (
+          <div className="absolute left-0 right-0 top-0 h-1 bg-gradient-to-r from-blue-200 to-blue-400 opacity-30"></div>
+        )}
         <div className="flex items-center justify-between">
           <div className="flex-1">
           {isEditing ? (
@@ -161,11 +173,15 @@ function SortableTaskItem({
             </div>
           )}
         </div>
-        <div className="flex items-center gap-2">
-          <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2 py-1 rounded-full">
-            #{index + 2}
-          </span>
-
+        
+        {/* End Time Indicator */}
+        {(task as any).endTime && (
+          <div className="absolute -bottom-2 right-4 bg-gray-600 text-white text-xs px-2 py-1 rounded">
+            {format((task as any).endTime, 'h:mm a')}
+          </div>
+        )}
+        
+        <div className="flex items-center gap-2 pt-2">
           {!isEditing && (
             <>
               <Button
@@ -200,6 +216,27 @@ function SortableTaskItem({
       </div>
     </div>
   );
+}
+
+// Utility functions for time calculations
+function calculateTotalListTime(tasks: Task[]): number {
+  return tasks.reduce((total, task) => total + task.duration, 0);
+}
+
+function calculateTaskStartEndTimes(tasks: Task[], baseTime = new Date()) {
+  let cumulativeTime = 0;
+  return tasks.map((task, index) => {
+    const startTime = addMinutes(baseTime, cumulativeTime);
+    const endTime = addMinutes(baseTime, cumulativeTime + task.duration);
+    cumulativeTime += task.duration;
+    return {
+      ...task,
+      startTime,
+      endTime,
+      isFirst: index === 0,
+      isLast: index === tasks.length - 1
+    };
+  });
 }
 
 export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, onReorderTasks, onMoveToActive, onCopyQueue, onCopyLog, onClearQueue, onClearLog, onAddTask }: TaskQueueProps) {
@@ -336,7 +373,7 @@ export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, o
               : 'border-transparent text-gray-500 hover:text-gray-700'
           }`}
         >
-          Queue ({tasks.length} tasks)
+          Queue
         </button>
         <button
           onClick={() => setActiveTab('log')}
@@ -346,21 +383,23 @@ export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, o
               : 'border-transparent text-gray-500 hover:text-gray-700'
           }`}
         >
-          Log ({completedTasks.length} completed)
+          Log
         </button>
       </div>
 
       {/* Content based on active tab */}
       {activeTab === 'queue' ? (
         <div>
-          {/* Queue Header */}
+          {/* Queue Header with Total Time */}
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900">
-              Queue{" "}
-              <span className="text-gray-500 text-base font-normal">
-                ({tasks.length} task{tasks.length === 1 ? "" : "s"})
-              </span>
-            </h3>
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900">Queue</h3>
+              {tasks.length > 0 && (
+                <p className="text-sm text-gray-600">
+                  Total time: {formatDuration(calculateTotalListTime(tasks))}
+                </p>
+              )}
+            </div>
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
@@ -450,7 +489,7 @@ export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, o
                 onDragEnd={handleDragEnd}
               >
                 <SortableContext items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
-                  {tasks.map((task, index) => (
+                  {calculateTaskStartEndTimes(tasks).map((task, index) => (
                     <SortableTaskItem
                       key={task.id}
                       task={task}
