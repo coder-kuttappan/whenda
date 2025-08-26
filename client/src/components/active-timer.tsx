@@ -149,7 +149,7 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
       timer.extend(extendAmount);
       // Update our tracked duration for display purposes
       setCurrentTimerDuration(prev => prev + (extendAmount * 60));
-      setShouldShowPlayButton(true); // Show play button after extending
+      // Don't change the play button state - keep timer running
     }
   }, [extendAmount, timer]);
 
