@@ -341,7 +341,7 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
               </h2>
               {!isBreakTask && startTime && (
                 <div className="text-xs text-gray-500 mt-1">
-                  {format(startTime, 'h:mm a')} → {format(new Date(startTime.getTime() + task.duration * 60000), 'h:mm a')}
+                  {format(startTime, 'h:mm a')} → {format(new Date(startTime.getTime() + currentTimerDuration * 1000), 'h:mm a')}
                 </div>
               )}
             </div>

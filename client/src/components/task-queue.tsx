@@ -88,24 +88,12 @@ function SortableTaskItem({
   };
 
   return (
-    <div className="flex items-start gap-4">
-      {/* Time Margin - Calendar Style */}
-      {(task as any).startTime && (task as any).endTime && (
-        <div className="w-16 flex-shrink-0 text-right pt-2">
-          <div className="text-xs text-gray-500 font-medium">
-            {format((task as any).startTime, 'h:mm')}
-          </div>
-          <div className="text-xs text-gray-400 mt-1">
-            {format((task as any).endTime, 'h:mm')}
-          </div>
-        </div>
-      )}
-      
-      {/* Drag Handle */}
+    <div className="flex items-center">
+      {/* Drag Handle - outside margin */}
       <div 
         {...attributes}
         {...listeners}
-        className="p-1 cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded flex flex-col items-center justify-center touch-manipulation mt-2"
+        className="p-1 mr-3 cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded flex flex-col items-center justify-center touch-manipulation"
         title="Drag to reorder"
       >
         <div className="w-4 h-0.5 bg-gray-400 rounded mb-1"></div>
@@ -171,6 +159,11 @@ function SortableTaskItem({
               >
                 {formatDuration(task.duration)}
               </div>
+              {(task as any).startTime && (task as any).endTime && (
+                <div className="text-xs text-gray-500 mt-1">
+                  {format((task as any).startTime, 'h:mm a')} → {format((task as any).endTime, 'h:mm a')}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -408,24 +401,24 @@ export function TaskQueue({ tasks, completedTasks, onRemoveTask, onUpdateTask, o
                 <>
                   <Button
                     variant="outline"
-                    size="sm"
+                    size="xs"
                     onClick={onCopyQueue}
-                    className="flex items-center gap-2"
+                    className="flex items-center gap-1 px-2 py-1"
                   >
-                    <Copy size={14} />
+                    <Copy size={12} />
                     Copy
                   </Button>
                   <Button
                     variant="outline"
-                    size="sm"
+                    size="xs"
                     onClick={() => {
                       if (window.confirm('Clear all tasks in queue? This cannot be undone.')) {
                         onClearQueue();
                       }
                     }}
-                    className="flex items-center gap-2 text-red-600 hover:text-red-800"
+                    className="flex items-center gap-1 px-2 py-1 text-red-600 hover:text-red-800"
                   >
-                    <X size={14} />
+                    <X size={12} />
                     Clear
                   </Button>
                 </>
