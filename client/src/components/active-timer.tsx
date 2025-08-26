@@ -151,14 +151,17 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
     }
   }, [extendAmount, timer]);
 
-  // Smart timer beeping
+  // Smart timer beeping - only during active countdown, not overtime
   useEffect(() => {
-    if (!timer.isRunning || !task || !startTime) return;
+    if (!timer.isRunning || !task || !startTime || timer.timeRemaining <= 0) return;
     
     const beepInterval = getBeepInterval(task.duration);
     let localLastBeep = lastBeepTime;
     
     const checkBeep = setInterval(() => {
+      // Double check we're still in active countdown, not overtime
+      if (timer.timeRemaining <= 0) return;
+      
       const now = Date.now();
       const timeSinceLastBeep = (now - localLastBeep) / 1000;
       
@@ -170,7 +173,7 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
     }, 1000);
 
     return () => clearInterval(checkBeep);
-  }, [timer.isRunning, task, startTime]); // Fixed: removed lastBeepTime from dependencies
+  }, [timer.isRunning, task, startTime, timer.timeRemaining]); // Added timeRemaining to stop when timer hits zero
 
   // Handle timer editing
   const handleTimerClick = () => {
