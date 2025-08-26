@@ -159,6 +159,36 @@ export function TransitionModal({
           )}
         </div>
 
+        {/* Time Extension Buttons - shown when in overtime */}
+        {!isBreakTask && isCountingUp && (
+          <div className="mb-4">
+            <p className="text-sm text-gray-600 mb-3">Add more time to current task:</p>
+            <div className="flex justify-center gap-2">
+              <Button
+                onClick={() => handleExtend(1)}
+                variant="outline"
+                className="px-4 py-2 text-sm"
+              >
+                +1 min
+              </Button>
+              <Button
+                onClick={() => handleExtend(5)}
+                variant="outline"
+                className="px-4 py-2 text-sm"
+              >
+                +5 min
+              </Button>
+              <Button
+                onClick={() => handleExtend(10)}
+                variant="outline"
+                className="px-4 py-2 text-sm"
+              >
+                +10 min
+              </Button>
+            </div>
+          </div>
+        )}
+
         {/* Main Actions */}
         {isBreakTask ? (
           <div className="flex justify-center gap-4 mb-6">
