@@ -144,6 +144,11 @@ export default function Timer() {
               return new Date(baseTime.getTime() + (activeTimerState.timeRemaining * 1000));
             }
           })()}
+          activeTaskRemainingMinutes={(() => {
+            if (!currentTask || !activeTimerState) return undefined;
+            // Convert seconds to minutes and round up
+            return Math.ceil(activeTimerState.timeRemaining / 60);
+          })()}
           onRemoveTask={removeTask}
           onUpdateTask={updateTask}
           onReorderTasks={reorderTasks}

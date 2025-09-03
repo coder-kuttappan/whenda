@@ -29,6 +29,7 @@ interface TaskQueueProps {
   tasks: Task[];
   completedTasks: Task[];
   activeTaskEndTime?: Date; // When the active task will end
+  activeTaskRemainingMinutes?: number; // Remaining time for active task in minutes
   onRemoveTask: (taskId: string) => void;
   onUpdateTask: (taskId: string, updates: Partial<InsertTask>) => void;
   onReorderTasks: (startIndex: number, endIndex: number) => void;
@@ -211,6 +212,12 @@ function calculateTotalListTime(tasks: Task[]): number {
   return tasks.reduce((total, task) => total + task.duration, 0);
 }
 
+function calculateTotalRemainingTime(tasks: Task[], activeTaskRemainingMinutes?: number): number {
+  const queueTime = calculateTotalListTime(tasks);
+  const activeTime = activeTaskRemainingMinutes || 0;
+  return queueTime + activeTime;
+}
+
 function calculateQueueEndTime(tasks: Task[], activeTaskEndTime?: Date): Date | null {
   if (tasks.length === 0) return null;
   
@@ -242,7 +249,7 @@ function calculateTaskStartEndTimes(tasks: Task[], activeTaskEndTime?: Date) {
   });
 }
 
-export function TaskQueue({ tasks, completedTasks, activeTaskEndTime, onRemoveTask, onUpdateTask, onReorderTasks, onMoveToActive, onCopyQueue, onCopyLog, onClearQueue, onClearLog, onAddTask }: TaskQueueProps) {
+export function TaskQueue({ tasks, completedTasks, activeTaskEndTime, activeTaskRemainingMinutes, onRemoveTask, onUpdateTask, onReorderTasks, onMoveToActive, onCopyQueue, onCopyLog, onClearQueue, onClearLog, onAddTask }: TaskQueueProps) {
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDuration, setEditDuration] = useState("");
@@ -406,9 +413,9 @@ export function TaskQueue({ tasks, completedTasks, activeTaskEndTime, onRemoveTa
                   <h3 className="text-lg font-semibold text-gray-900">Queue</h3>
                 );
               })()}
-              {tasks.length > 0 && (
+              {(tasks.length > 0 || activeTaskRemainingMinutes) && (
                 <p className="text-sm text-gray-600">
-                  Total time: {formatDuration(calculateTotalListTime(tasks))}
+                  Total time: {formatDuration(calculateTotalRemainingTime(tasks, activeTaskRemainingMinutes))}
                 </p>
               )}
             </div>
