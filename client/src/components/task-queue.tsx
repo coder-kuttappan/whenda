@@ -376,10 +376,7 @@ export function TaskQueue({ tasks, completedTasks, activeTaskEndTime, onRemoveTa
               : 'border-transparent text-gray-500 hover:text-gray-700'
           }`}
         >
-          {(() => {
-            const endTime = calculateQueueEndTime(tasks, activeTaskEndTime);
-            return endTime ? `End: ${format(endTime, 'h:mm a')}` : 'Queue';
-          })()}
+          Queue
         </button>
         <button
           onClick={() => setActiveTab('log')}
@@ -399,12 +396,16 @@ export function TaskQueue({ tasks, completedTasks, activeTaskEndTime, onRemoveTa
           {/* Queue Header with Total Time */}
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-lg font-semibold text-gray-900">
-                {(() => {
-                  const endTime = calculateQueueEndTime(tasks, activeTaskEndTime);
-                  return endTime ? `Finish at ${format(endTime, 'h:mm a')}` : 'Queue';
-                })()}
-              </h3>
+              {(() => {
+                const endTime = calculateQueueEndTime(tasks, activeTaskEndTime);
+                return endTime ? (
+                  <p className="text-sm font-bold text-gray-900">
+                    Finish at {format(endTime, 'h:mm a')}
+                  </p>
+                ) : (
+                  <h3 className="text-lg font-semibold text-gray-900">Queue</h3>
+                );
+              })()}
               {tasks.length > 0 && (
                 <p className="text-sm text-gray-600">
                   Total time: {formatDuration(calculateTotalListTime(tasks))}
