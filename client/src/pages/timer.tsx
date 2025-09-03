@@ -39,6 +39,7 @@ export default function Timer() {
     isRunning: boolean;
     startTime: Date | null;
     currentTimerDuration?: number;
+    currentTime?: Date;
   } | null>(null);
 
   const handleAddTask = (task: InsertTask) => {
@@ -119,8 +120,8 @@ export default function Timer() {
           onLogTimeSpent={logTimeSpent}
           extendAmount={extendAmount}
           autoStart={shouldAutoStartNext}
-          onTimerStateChange={useCallback((timeRemaining: number, isRunning: boolean, startTime: Date | null, currentTimerDuration?: number) => {
-            setActiveTimerState({ timeRemaining, isRunning, startTime, currentTimerDuration });
+          onTimerStateChange={useCallback((timeRemaining: number, isRunning: boolean, startTime: Date | null, currentTimerDuration?: number, currentTime?: Date) => {
+            setActiveTimerState({ timeRemaining, isRunning, startTime, currentTimerDuration, currentTime });
           }, [])}
         />
 
@@ -138,8 +139,9 @@ export default function Timer() {
                 : currentTask.duration * 60; // fallback to original duration in seconds
               return new Date(activeTimerState.startTime.getTime() + (durationToUse * 1000));
             } else {
-              // Never started: end time = current time + remaining time
-              return new Date(Date.now() + (activeTimerState.timeRemaining * 1000));
+              // Never started: use dynamic current time + remaining time (updates every second)
+              const baseTime = activeTimerState.currentTime || new Date();
+              return new Date(baseTime.getTime() + (activeTimerState.timeRemaining * 1000));
             }
           })()}
           onRemoveTask={removeTask}

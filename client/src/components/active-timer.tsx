@@ -19,7 +19,7 @@ interface ActiveTimerProps {
   extendAmount?: number;
   className?: string;
   autoStart?: boolean;
-  onTimerStateChange?: (timeRemaining: number, isRunning: boolean, startTime: Date | null, currentTimerDuration?: number) => void;
+  onTimerStateChange?: (timeRemaining: number, isRunning: boolean, startTime: Date | null, currentTimerDuration?: number, currentTime?: Date) => void;
 }
 
 export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRemoveTask, onUpdateTaskTitle, onLogTimeSpent, extendAmount, className, autoStart, onTimerStateChange }: ActiveTimerProps) {
@@ -159,9 +159,9 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
   // Notify parent component of timer state changes
   useEffect(() => {
     if (onTimerStateChange && task) {
-      onTimerStateChange(timer.timeRemaining, timer.isRunning, startTime, currentTimerDuration);
+      onTimerStateChange(timer.timeRemaining, timer.isRunning, startTime, currentTimerDuration, currentTime);
     }
-  }, [timer.timeRemaining, timer.isRunning, startTime, currentTimerDuration, onTimerStateChange, task]);
+  }, [timer.timeRemaining, timer.isRunning, startTime, currentTimerDuration, currentTime, onTimerStateChange, task]);
 
   // Update current time periodically when task hasn't started
   useEffect(() => {
