@@ -211,6 +211,19 @@ function calculateTotalListTime(tasks: Task[]): number {
   return tasks.reduce((total, task) => total + task.duration, 0);
 }
 
+function calculateQueueEndTime(tasks: Task[], activeTaskEndTime?: Date): Date | null {
+  if (tasks.length === 0) return null;
+  
+  // Start from active task end time if available, otherwise current time
+  const startTime = activeTaskEndTime || new Date();
+  
+  // Add up all task durations
+  const totalMinutes = calculateTotalListTime(tasks);
+  
+  // Return end time
+  return addMinutes(startTime, totalMinutes);
+}
+
 function calculateTaskStartEndTimes(tasks: Task[], activeTaskEndTime?: Date) {
   // Start chaining from active task's end time, or current time if no active task
   let currentTime = activeTaskEndTime || new Date();
@@ -363,7 +376,10 @@ export function TaskQueue({ tasks, completedTasks, activeTaskEndTime, onRemoveTa
               : 'border-transparent text-gray-500 hover:text-gray-700'
           }`}
         >
-          Queue
+          {(() => {
+            const endTime = calculateQueueEndTime(tasks, activeTaskEndTime);
+            return endTime ? `End: ${format(endTime, 'h:mm a')}` : 'Queue';
+          })()}
         </button>
         <button
           onClick={() => setActiveTab('log')}
@@ -383,7 +399,12 @@ export function TaskQueue({ tasks, completedTasks, activeTaskEndTime, onRemoveTa
           {/* Queue Header with Total Time */}
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-lg font-semibold text-gray-900">Queue</h3>
+              <h3 className="text-lg font-semibold text-gray-900">
+                {(() => {
+                  const endTime = calculateQueueEndTime(tasks, activeTaskEndTime);
+                  return endTime ? `Finish at ${format(endTime, 'h:mm a')}` : 'Queue';
+                })()}
+              </h3>
               {tasks.length > 0 && (
                 <p className="text-sm text-gray-600">
                   Total time: {formatDuration(calculateTotalListTime(tasks))}
