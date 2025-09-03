@@ -99,6 +99,9 @@ export function TransitionModal({
 
   const handleExtend = (minutes: number) => {
     onExtendTimer(minutes);
+    // Reset the local overtime counter since we're extending the timer
+    setOvertimeSeconds(0);
+    setIsCountingUp(false);
   };
 
   // Only show modal when auto-play is disabled or for break tasks

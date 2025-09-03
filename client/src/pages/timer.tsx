@@ -164,11 +164,10 @@ export default function Timer() {
           }}
           onDone={() => {
             if (currentTask) {
-              // Calculate actual time spent including overtime
-              const plannedMinutes = currentTask.duration;
-              const overtimeMinutes = currentOvertimeSeconds / 60;
-              const totalTimeSpent = plannedMinutes + overtimeMinutes;
-              handleTaskDone(currentTask.id, totalTimeSpent);
+              // Use actual time spent calculation instead of planned + overtime
+              // This will be handled by the ActiveTimer's updateTimeSpent function
+              // when the task is completed via normal flow
+              completeTask(currentTask.id);
             }
             setShowTransition(false);
           }}

@@ -149,6 +149,8 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
   useEffect(() => {
     if (extendAmount && extendAmount !== 0 && extendAmount !== lastExtendAmount) {
       timer.extend(extendAmount);
+      // Update the current timer duration to reflect the extension
+      setCurrentTimerDuration(prev => prev + (extendAmount * 60));
       setLastExtendAmount(extendAmount);
     }
   }, [extendAmount, lastExtendAmount]);
@@ -378,6 +380,7 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
           <Button
             onClick={() => {
               timer.extend(-5);
+              setCurrentTimerDuration(prev => Math.max(60, prev - (5 * 60))); // Minimum 1 minute
             }}
             size="sm"
             variant="outline"
@@ -457,6 +460,7 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
           <Button
             onClick={() => {
               timer.extend(5);
+              setCurrentTimerDuration(prev => prev + (5 * 60));
             }}
             size="sm"
             variant="outline"
