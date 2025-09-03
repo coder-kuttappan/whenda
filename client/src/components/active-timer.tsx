@@ -47,6 +47,7 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
   const [startTime, setStartTime] = useState<Date | null>(null);
   const [totalTimeSpent, setTotalTimeSpent] = useState(0);
   const [lastBeepTime, setLastBeepTime] = useState(0);
+  const [currentTime, setCurrentTime] = useState(new Date());
 
   // Single effect to handle task changes and auto-start logic
   useEffect(() => {
@@ -161,6 +162,17 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
       onTimerStateChange(timer.timeRemaining, timer.isRunning, startTime, currentTimerDuration);
     }
   }, [timer.timeRemaining, timer.isRunning, startTime, currentTimerDuration, onTimerStateChange, task]);
+
+  // Update current time periodically when task hasn't started
+  useEffect(() => {
+    if (!startTime && task) {
+      const interval = setInterval(() => {
+        setCurrentTime(new Date());
+      }, 1000); // Update every second
+
+      return () => clearInterval(interval);
+    }
+  }, [startTime, task]);
 
   // Smart timer beeping - only during active countdown, not overtime
   useEffect(() => {
@@ -355,8 +367,8 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
                     // Has been started: show actual start time → estimated end time (even when paused)
                     `${format(startTime, 'h:mm a')} → ${format(new Date(startTime.getTime() + currentTimerDuration * 1000), 'h:mm a')}`
                   ) : (
-                    // Never started: show current time → current time + remaining duration
-                    `${format(new Date(), 'h:mm a')} → ${format(new Date(Date.now() + timer.timeRemaining * 1000), 'h:mm a')}`
+                    // Never started: show current time → current time + remaining duration (updates dynamically)
+                    `${format(currentTime, 'h:mm a')} → ${format(new Date(currentTime.getTime() + timer.timeRemaining * 1000), 'h:mm a')}`
                   )}
                 </div>
               )}
