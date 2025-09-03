@@ -38,6 +38,7 @@ export default function Timer() {
     timeRemaining: number;
     isRunning: boolean;
     startTime: Date | null;
+    currentTimerDuration?: number;
   } | null>(null);
 
   const handleAddTask = (task: InsertTask) => {
@@ -118,8 +119,8 @@ export default function Timer() {
           onLogTimeSpent={logTimeSpent}
           extendAmount={extendAmount}
           autoStart={shouldAutoStartNext}
-          onTimerStateChange={useCallback((timeRemaining: number, isRunning: boolean, startTime: Date | null) => {
-            setActiveTimerState({ timeRemaining, isRunning, startTime });
+          onTimerStateChange={useCallback((timeRemaining: number, isRunning: boolean, startTime: Date | null, currentTimerDuration?: number) => {
+            setActiveTimerState({ timeRemaining, isRunning, startTime, currentTimerDuration });
           }, [])}
         />
 
@@ -130,11 +131,14 @@ export default function Timer() {
           activeTaskEndTime={(() => {
             if (!currentTask || !activeTimerState) return undefined;
             
-            if (activeTimerState.isRunning && activeTimerState.startTime) {
-              // Running: end time = start time + original duration (or current duration)
-              return new Date(activeTimerState.startTime.getTime() + (currentTask.duration * 60 * 1000));
+            if (activeTimerState.startTime) {
+              // Has been started: use start time + current timer duration (includes extensions)
+              const durationToUse = activeTimerState.currentTimerDuration 
+                ? activeTimerState.currentTimerDuration 
+                : currentTask.duration * 60; // fallback to original duration in seconds
+              return new Date(activeTimerState.startTime.getTime() + (durationToUse * 1000));
             } else {
-              // Not running: end time = current time + remaining time
+              // Never started: end time = current time + remaining time
               return new Date(Date.now() + (activeTimerState.timeRemaining * 1000));
             }
           })()}
