@@ -2,6 +2,7 @@ import { Task } from "@shared/schema";
 import { formatDuration, formatTimeSpent } from "@/lib/time-parser";
 import { Clock, CheckCircle, Copy, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { format, isToday, isYesterday, isSameDay } from "date-fns";
 
 interface TaskLogProps {
   tasks: Task[];
@@ -21,6 +22,28 @@ export function TaskLog({ tasks, onCopyLog, onClearLog }: TaskLogProps) {
   }
 
   const totalTimeSpent = tasks.reduce((total, task) => total + task.timeSpent, 0);
+
+  // Group tasks by day
+  const groupedTasks = tasks.reduce((groups: { [key: string]: Task[] }, task) => {
+    if (!task.completedAt) return groups;
+    
+    const dayKey = format(task.completedAt, 'yyyy-MM-dd');
+    if (!groups[dayKey]) {
+      groups[dayKey] = [];
+    }
+    groups[dayKey].push(task);
+    return groups;
+  }, {});
+
+  // Sort days in reverse chronological order (most recent first)
+  const sortedDays = Object.keys(groupedTasks).sort((a, b) => b.localeCompare(a));
+
+  const getDayHeader = (dateString: string) => {
+    const date = new Date(dateString);
+    if (isToday(date)) return "Today";
+    if (isYesterday(date)) return "Yesterday";
+    return format(date, 'EEEE, MMMM d, yyyy');
+  };
 
   return (
     <div className="space-y-3">
@@ -75,60 +98,89 @@ export function TaskLog({ tasks, onCopyLog, onClearLog }: TaskLogProps) {
         </div>
       </div>
 
-      {/* Completed Tasks List */}
-      <div className="max-h-96 overflow-y-auto space-y-3">
-        {tasks.map((task) => (
-          <div
-            key={task.id}
-            className="bg-white rounded-lg shadow-sm border border-green-200 p-4 transition-all duration-300"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  <h4 className="font-medium text-gray-900">{task.title}</h4>
-                </div>
-                <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
-                  <div>
-                    Planned: {formatDuration(task.duration)}
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Clock className="w-3 h-3" />
-                    Actual: {formatTimeSpent(task.timeSpent)}
-                  </div>
-                  {task.completedAt && (
-                    <div>
-                      Completed: {task.completedAt.toLocaleDateString()} at {task.completedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+      {/* Completed Tasks List - Grouped by Day */}
+      <div className="max-h-96 overflow-y-auto space-y-4">
+        {sortedDays.map((dayKey) => {
+          const dayTasks = groupedTasks[dayKey];
+          // Sort tasks within each day by completion time (most recent first)
+          const sortedDayTasks = dayTasks.sort((a, b) => {
+            if (!a.completedAt || !b.completedAt) return 0;
+            return b.completedAt.getTime() - a.completedAt.getTime();
+          });
+
+          return (
+            <div key={dayKey} className="space-y-3">
+              {/* Day Header */}
+              <div className="flex items-center">
+                <div className="flex-1 h-px bg-gray-200"></div>
+                <h4 className="px-3 text-sm font-medium text-gray-600 bg-gray-50">
+                  {getDayHeader(dayKey)}
+                </h4>
+                <div className="flex-1 h-px bg-gray-200"></div>
+              </div>
+
+              {/* Tasks for this day */}
+              {sortedDayTasks.map((task) => {
+                // Calculate start time: completedAt - timeSpent
+                const startTime = task.completedAt ? new Date(task.completedAt.getTime() - (task.timeSpent * 60 * 1000)) : null;
+                const endTime = task.completedAt;
+
+                return (
+                  <div
+                    key={task.id}
+                    className="bg-white rounded-lg shadow-sm border border-green-200 p-4 transition-all duration-300"
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle className="w-4 h-4 text-green-600" />
+                          <h4 className="font-medium text-gray-900">{task.title}</h4>
+                        </div>
+                        <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
+                          <div>
+                            Planned: {formatDuration(task.duration)}
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            Actual: {formatTimeSpent(task.timeSpent)}
+                          </div>
+                          {startTime && endTime && (
+                            <div>
+                              {format(startTime, 'h:mm a')} → {format(endTime, 'h:mm a')}
+                            </div>
+                          )}
+                        </div>
+                        {task.skippedCount > 0 && (
+                          <div className="mt-1">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                              was skipped x{task.skippedCount} before completion
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="ml-4">
+                        <div className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          task.timeSpent > task.duration 
+                            ? 'bg-orange-100 text-orange-800' 
+                            : task.timeSpent >= task.duration * 0.8 
+                            ? 'bg-green-100 text-green-800' 
+                            : 'bg-blue-100 text-blue-800'
+                        }`}>
+                          {task.timeSpent > task.duration 
+                            ? `+${formatTimeSpent(task.timeSpent - task.duration)} over`
+                            : task.timeSpent >= task.duration * 0.8
+                            ? 'Good focus'
+                            : 'Quick finish'
+                          }
+                        </div>
+                      </div>
                     </div>
-                  )}
-                </div>
-                {task.skippedCount > 0 && (
-                  <div className="mt-1">
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800">
-                      was skipped x{task.skippedCount} before completion
-                    </span>
                   </div>
-                )}
-              </div>
-              <div className="ml-4">
-                <div className={`px-2 py-1 rounded-full text-xs font-medium ${
-                  task.timeSpent > task.duration 
-                    ? 'bg-orange-100 text-orange-800' 
-                    : task.timeSpent >= task.duration * 0.8 
-                    ? 'bg-green-100 text-green-800' 
-                    : 'bg-blue-100 text-blue-800'
-                }`}>
-                  {task.timeSpent > task.duration 
-                    ? `+${formatTimeSpent(task.timeSpent - task.duration)} over`
-                    : task.timeSpent >= task.duration * 0.8
-                    ? 'Good focus'
-                    : 'Quick finish'
-                  }
-                </div>
-              </div>
+                );
+              })}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

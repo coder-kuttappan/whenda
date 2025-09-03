@@ -157,12 +157,42 @@ export function useTasks() {
   };
 
   const copyCompletedTasksAsMarkdown = () => {
-    const markdown = completedTasks.map(task => {
-      const completedDate = task.completedAt ? task.completedAt.toLocaleDateString() : 'Unknown date';
-      const timeSpentText = `${Math.round(task.timeSpent)}min`;
-      const plannedText = formatDuration(task.duration);
-      return `- ✓ ${task.title} - Planned: ${plannedText}, Actual: ${timeSpentText} (${completedDate})`;
-    }).join('\n');
+    // Reverse the order for chronological display (oldest first, newest last)
+    const reversedTasks = [...completedTasks].reverse();
+    
+    // Group tasks by day
+    const groupedTasks = reversedTasks.reduce((groups: { [key: string]: typeof completedTasks }, task) => {
+      if (!task.completedAt) return groups;
+      
+      const dayKey = task.completedAt.toLocaleDateString();
+      if (!groups[dayKey]) {
+        groups[dayKey] = [];
+      }
+      groups[dayKey].push(task);
+      return groups;
+    }, {});
+
+    // Build markdown with day headers and tasks
+    const markdownSections = Object.entries(groupedTasks).map(([date, dayTasks]) => {
+      const dayHeader = `## ${date}`;
+      const taskLines = dayTasks.map(task => {
+        const timeSpentText = `${Math.round(task.timeSpent)}min`;
+        const plannedText = formatDuration(task.duration);
+        
+        // Calculate start and end times
+        const startTime = task.completedAt ? new Date(task.completedAt.getTime() - (task.timeSpent * 60 * 1000)) : null;
+        const endTime = task.completedAt;
+        const timeRange = startTime && endTime 
+          ? `${startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} → ${endTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+          : '';
+        
+        return `- ✓ ${task.title} - ${timeRange} - Planned: ${plannedText}, Actual: ${timeSpentText}`;
+      });
+      
+      return [dayHeader, ...taskLines].join('\n');
+    });
+    
+    const markdown = markdownSections.join('\n\n');
     
     if (markdown.trim()) {
       navigator.clipboard.writeText(markdown);
@@ -236,6 +266,7 @@ export function useTasks() {
       completed: false,
       skippedCount: 0,
       isBreak: true,
+      autoStart: false,
       createdAt: new Date(),
       timeSpent: 0,
     };
