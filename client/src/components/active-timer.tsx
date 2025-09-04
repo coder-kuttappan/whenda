@@ -310,9 +310,9 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
   // For break tasks, show count-up time from start
   const displayTime = isBreakTask && task ? 
     formatBreakTime(timer.timeRemaining, task.duration * 60) : 
-    formatTimeDisplay(timer.timeRemaining, timer.isCountingUp);
+    formatTimeDisplay(Math.max(0, timer.timeRemaining), false);
     
-  const timeTextColor = timer.isCountingUp ? "text-orange-600" : (isBreakTask ? "text-green-700" : "text-gray-900");
+  const timeTextColor = isBreakTask ? "text-green-700" : "text-gray-900";
 
   // Format break time as count-up
   function formatBreakTime(timeRemaining: number, originalDuration: number) {
