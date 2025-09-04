@@ -3,6 +3,7 @@ import { TaskInput } from "@/components/task-input";
 import { ActiveTimer } from "@/components/active-timer";
 import { TaskQueue } from "@/components/task-queue";
 import { TransitionModal } from "@/components/transition-modal";
+import { OvertimeWindow } from "@/components/overtime-window";
 import { useTasks } from "@/hooks/use-tasks";
 import { useTimerContext } from "@/contexts/timer-context";
 import { InsertTask } from "@shared/schema";
@@ -40,6 +41,7 @@ export default function Timer() {
   const [shouldAutoStartNext, setShouldAutoStartNext] = useState(false);
   const [isMuted, setIsMuted] = useState(audioManager.muted);
   const [, forceUpdate] = useState({});
+  const [showOvertimeWindow, setShowOvertimeWindow] = useState(false);
 
   // Force re-render every second when timer is active to update dynamic queue times
   useEffect(() => {
@@ -64,14 +66,15 @@ export default function Timer() {
       // For break tasks, always show transition (don't auto-continue)
       setShowTransition(true);
     } else {
-      // For regular tasks, respect auto-play setting
+      // For regular tasks, check auto-play
       if (autoPlay && queuedTasks.length > 0) {
-        // Auto proceed to next task
+        // Auto proceed to next task (skip overtime entirely)
         if (currentTask) {
           completeTask(currentTask.id);
         }
       } else {
-        setShowTransition(true);
+        // Show overtime window instead of transition modal
+        setShowOvertimeWindow(true);
       }
     }
   };
@@ -89,6 +92,25 @@ export default function Timer() {
     setShowTransition(false);
     // Reset extend amount after a short delay to prevent re-extending
     setTimeout(() => setExtendAmount(0), 100);
+  };
+
+  const handleOvertimeExtend = (minutes: number) => {
+    setExtendAmount(minutes);
+    setShowOvertimeWindow(false);
+    // Reset extend amount after a short delay to prevent re-extending
+    setTimeout(() => setExtendAmount(0), 100);
+  };
+
+  const handleOvertimeComplete = (totalTimeSpent: number) => {
+    if (currentTask) {
+      logTimeSpent(currentTask.id, totalTimeSpent);
+      completeTask(currentTask.id, totalTimeSpent);
+    }
+    setShowOvertimeWindow(false);
+  };
+
+  const handleOvertimePause = () => {
+    setShowOvertimeWindow(false);
   };
 
   const handleProceedToNext = () => {
@@ -205,8 +227,20 @@ export default function Timer() {
           isBreakTask={currentTask?.isBreak || false}
           breakStartTime={breakStartTime}
           autoPlay={autoPlay}
-          overtimeSeconds={timer.state.isCountingUp ? Math.abs(timer.state.timeRemaining) : 0}
+          overtimeSeconds={0}
         />
+
+        {/* Overtime Window */}
+        {currentTask && (
+          <OvertimeWindow
+            task={currentTask}
+            plannedDuration={currentTask.duration * 60}
+            onExtend={handleOvertimeExtend}
+            onComplete={handleOvertimeComplete}
+            onPause={handleOvertimePause}
+            isVisible={showOvertimeWindow}
+          />
+        )}
 
         {/* Auto-play toggle */}
         <div className="fixed bottom-4 right-4 bg-white rounded-lg shadow-lg border border-gray-200 p-3">

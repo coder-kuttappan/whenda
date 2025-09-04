@@ -53,7 +53,7 @@ export function ActiveTimer({
     setTitleValue(task.title);
     
     const shouldAutoStart = task.isBreak || autoStart || task.autoStart;
-    timer.initializeForTask(task, shouldAutoStart);
+    timer.initializeForTask(task, false); // Always initialize without auto-start
     
     // Set completion callback
     timer.setOnComplete(() => {
@@ -69,22 +69,19 @@ export function ActiveTimer({
       });
     });
 
+    // Handle auto-start after initialization
     if (shouldAutoStart) {
-      setShouldShowPlayButton(false);
+      // Small delay to ensure timer is initialized
+      setTimeout(() => {
+        timer.start();
+        setShouldShowPlayButton(false);
+      }, 10);
     } else {
       setTimeout(() => {
         setShouldShowPlayButton(true);
       }, 50);
     }
   }, [task?.id, task?.isBreak, autoStart]);
-
-  // Handle autoStart flag changes
-  useEffect(() => {
-    if (task && autoStart && !task.isBreak) {
-      timer.start();
-      setShouldShowPlayButton(false);
-    }
-  }, [autoStart, task]);
 
   // Handle extension amount from modal
   useEffect(() => {
@@ -235,19 +232,19 @@ export function ActiveTimer({
     }
   };
 
-  // Visual calculations
+  // Visual calculations - timer now only shows countdown
   const displayTime = timer.state.timeRemaining > 0 ? 
     formatTime(timer.state.timeRemaining) : 
-    (timer.state.isCountingUp ? `+${formatTime(Math.abs(timer.state.timeRemaining))}` : "0:00");
+    "0:00";
 
-  const timeTextColor = timer.state.isCountingUp ? 'text-red-600' : 'text-gray-900';
-  const timerColor = timer.state.isCountingUp ? '#DC2626' : '#3B82F6';
+  const timeTextColor = 'text-gray-900';
+  const timerColor = '#3B82F6';
 
   // Circular progress calculation
   const circumference = 2 * Math.PI * 85;
   let strokeDashoffset = circumference;
   
-  if (!timer.state.isCountingUp && timer.state.currentTimerDuration > 0) {
+  if (timer.state.currentTimerDuration > 0) {
     const currentTimeRemaining = Math.max(timer.state.timeRemaining, 0);
     const progress = timer.state.currentTimerDuration > 0 ? (currentTimeRemaining / timer.state.currentTimerDuration) : 1;
     strokeDashoffset = circumference * (1 - Math.min(progress, 1));
@@ -362,7 +359,7 @@ export function ActiveTimer({
                 fill="none"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
-                strokeDashoffset={timer.state.isCountingUp ? 0 : strokeDashoffset}
+                strokeDashoffset={strokeDashoffset}
                 className="transition-all duration-1000 linear"
               />
             </svg>
@@ -391,7 +388,7 @@ export function ActiveTimer({
                   </div>
                 )}
                 <div className="text-sm text-gray-500 mt-1">
-                  {isEditing ? 'minutes' : (timer.state.isCountingUp ? 'overtime' : (isBreakTask ? 'break time' : 'remaining'))}
+                  {isEditing ? 'minutes' : (isBreakTask ? 'break time' : 'remaining')}
                 </div>
                 {/* Show play button in center when needed */}
                 {!isEditing && (shouldShowPlayButton || timer.state.isPaused || !timer.state.isRunning) && (

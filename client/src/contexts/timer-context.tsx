@@ -7,7 +7,6 @@ interface TimerState {
   timeRemaining: number;
   isRunning: boolean;
   isPaused: boolean;
-  isCountingUp: boolean;
   startTime: number | null; // Use timestamp instead of Date object
   currentTimerDuration: number;
   totalTimeSpent: number;
@@ -34,7 +33,6 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     timeRemaining: 0,
     isRunning: false,
     isPaused: false,
-    isCountingUp: false,
     startTime: null,
     currentTimerDuration: 0,
     totalTimeSpent: 0,
@@ -95,7 +93,6 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       timeRemaining: newDuration || prev.currentTimerDuration,
       isRunning: false,
       isPaused: false,
-      isCountingUp: false,
       startTime: null,
       totalTimeSpent: 0,
     }));
@@ -109,8 +106,6 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         timeRemaining: newTimeRemaining,
         currentTimerDuration: prev.currentTimerDuration + (additionalMinutes * 60),
-        // Exit overtime mode if extending gives us positive time
-        isCountingUp: newTimeRemaining <= 0 ? prev.isCountingUp : false,
       };
     });
   }, []);
@@ -122,7 +117,6 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       timeRemaining: durationInSeconds,
       isRunning: autoStart,
       isPaused: false,
-      isCountingUp: false,
       startTime: autoStart ? Date.now() : null,
       currentTimerDuration: durationInSeconds,
       totalTimeSpent: 0,
@@ -156,10 +150,10 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
     intervalRef.current = setInterval(() => {
       setState(prev => {
-        if (!prev.isCountingUp && prev.timeRemaining > 0) {
+        if (prev.timeRemaining > 0) {
           const newTime = prev.timeRemaining - 1;
           if (newTime <= 0) {
-            // Timer completed
+            // Timer completed - stop timer and trigger completion
             audioManager.playCompletionSound();
             if (onCompleteRef.current && !hasCompletedRef.current) {
               hasCompletedRef.current = true;
@@ -168,17 +162,12 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
             return {
               ...prev,
               timeRemaining: 0,
-              isCountingUp: true,
+              isRunning: false,
             };
           }
           return {
             ...prev,
             timeRemaining: newTime,
-          };
-        } else if (prev.isCountingUp) {
-          return {
-            ...prev,
-            timeRemaining: prev.timeRemaining - 1,
           };
         }
         return prev;
@@ -200,20 +189,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
     // Single beeping interval that checks state dynamically
     beepIntervalRef.current = setInterval(() => {
-      if (state.isCountingUp) {
-        if (state.isBreakTask) {
-          // Micro break: gentle progress beep every 10 seconds (less urgent)
-          const now = Date.now();
-          const timeSinceLastBeep = (now - lastBeepTimeRef.current) / 1000;
-          if (timeSinceLastBeep >= 10) {
-            audioManager.beep('progress');
-            lastBeepTimeRef.current = now;
-          }
-        } else {
-          // Regular overtime: urgent beep every second
-          audioManager.playTickSound();
-        }
-      } else if (state.timeRemaining > 0) {
+      if (state.timeRemaining > 0) {
         // Beep based on task duration: every minute for ≤5min, every 5min for longer
         const totalDuration = state.currentTimerDuration;
         const isLongTask = totalDuration > 300; // More than 5 minutes
@@ -238,7 +214,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         beepIntervalRef.current = null;
       }
     };
-  }, [state.isRunning, state.isPaused, state.isCountingUp]);
+  }, [state.isRunning, state.isPaused]);
 
   const value: TimerContextValue = {
     state,
