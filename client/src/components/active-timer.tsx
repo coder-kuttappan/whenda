@@ -16,14 +16,13 @@ interface ActiveTimerProps {
   onRemoveTask?: (taskId: string) => void;
   onUpdateTaskTitle?: (taskId: string, title: string, duration?: number) => void;
   onLogTimeSpent?: (taskId: string, timeSpent: number) => void;
-  onExtend?: (minutes: number) => void;
-  onRegisterExtend?: (extendFn: (minutes: number) => void) => void;
+  extendAmount?: number;
   className?: string;
   autoStart?: boolean;
   onTimerStateChange?: (timeRemaining: number, isRunning: boolean, startTime: Date | null, currentTimerDuration?: number, currentTime?: Date) => void;
 }
 
-export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRemoveTask, onUpdateTaskTitle, onLogTimeSpent, onExtend, onRegisterExtend, className, autoStart, onTimerStateChange }: ActiveTimerProps) {
+export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRemoveTask, onUpdateTaskTitle, onLogTimeSpent, extendAmount, className, autoStart, onTimerStateChange }: ActiveTimerProps) {
   const [isShaking, setIsShaking] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState("");
@@ -146,18 +145,16 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
     setStartTime(null);
   };
 
-  // Register our extension function with parent and create unified handler
-  const handleExtend = useCallback((minutes: number) => {
-    timer.extend(minutes);
-    setCurrentTimerDuration(prev => prev + (minutes * 60));
-  }, [timer]);
-  
-  // Register extension handler only once when component mounts to avoid setState during render
+  // Handle extend amount from transition modal - only trigger on positive values
+  const [lastExtendAmount, setLastExtendAmount] = useState(0);
   useEffect(() => {
-    if (onRegisterExtend) {
-      onRegisterExtend(handleExtend);
+    if (extendAmount && extendAmount !== 0 && extendAmount !== lastExtendAmount) {
+      timer.extend(extendAmount);
+      // Update the current timer duration to reflect the extension
+      setCurrentTimerDuration(prev => prev + (extendAmount * 60));
+      setLastExtendAmount(extendAmount);
     }
-  }, []); // Empty dependency array to run only once
+  }, [extendAmount, lastExtendAmount, timer]);
 
   // Notify parent component of timer state changes
   useEffect(() => {
@@ -418,7 +415,10 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
         <div className="relative flex items-center justify-center mb-6">
           {/* -5 button on left */}
           <Button
-            onClick={() => handleExtend(-5)}
+            onClick={() => {
+              timer.extend(-5);
+              setCurrentTimerDuration(prev => Math.max(60, prev - (5 * 60))); // Minimum 1 minute
+            }}
             size="sm"
             variant="outline"
             className="px-1.5 py-0.5 mr-4 bg-red-50 border-red-200 text-red-600 hover:bg-red-100 transition-colors rounded-full text-xs"
@@ -495,7 +495,10 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
 
           {/* +5 button on right */}
           <Button
-            onClick={() => handleExtend(5)}
+            onClick={() => {
+              timer.extend(5);
+              setCurrentTimerDuration(prev => prev + (5 * 60));
+            }}
             size="sm"
             variant="outline"
             className="px-1.5 py-0.5 ml-4 bg-green-50 border-green-200 text-green-600 hover:bg-green-100 transition-colors rounded-full text-xs"

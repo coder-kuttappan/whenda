@@ -32,6 +32,7 @@ export default function Timer() {
   } = useTasks();
 
   const [showTransition, setShowTransition] = useState(false);
+  const [extendAmount, setExtendAmount] = useState(0);
   const [autoPlay, setAutoPlay] = useState(false); // Default to false so users see micro break
   const [breakStartTime, setBreakStartTime] = useState<Date | null>(null);
   const [shouldAutoStartNext, setShouldAutoStartNext] = useState(false);
@@ -78,14 +79,11 @@ export default function Timer() {
     doneTask(taskId, timeSpent);
   };
 
-  // Unified extension handler - will be passed to timer component via ref
-  const [timerExtend, setTimerExtend] = useState<((minutes: number) => void) | null>(null);
-  
-  const handleExtend = (minutes: number) => {
-    if (timerExtend) {
-      timerExtend(minutes);
-      setShowTransition(false);
-    }
+  const handleExtendTimer = (minutes: number) => {
+    setExtendAmount(minutes);
+    setShowTransition(false);
+    // Reset extend amount after a short delay to prevent re-extending
+    setTimeout(() => setExtendAmount(0), 100);
   };
 
   const handleProceedToNext = () => {
@@ -138,8 +136,7 @@ export default function Timer() {
           onRemoveTask={removeTask}
           onUpdateTaskTitle={updateTaskTitle}
           onLogTimeSpent={logTimeSpent}
-          onExtend={handleExtend}
-          onRegisterExtend={setTimerExtend}
+          extendAmount={extendAmount}
           autoStart={shouldAutoStartNext}
           onTimerStateChange={useCallback((timeRemaining: number, isRunning: boolean, startTime: Date | null, currentTimerDuration?: number, currentTime?: Date) => {
             setActiveTimerState({ timeRemaining, isRunning, startTime, currentTimerDuration, currentTime });
@@ -188,7 +185,7 @@ export default function Timer() {
           isVisible={showTransition}
           currentTask={currentTask}
           nextTask={queuedTasks[0] || null}
-          onExtendTimer={handleExtend}
+          onExtendTimer={handleExtendTimer}
           onProceedToNext={handleProceedToNext}
           onPause={() => setShowTransition(false)}
           onTakeBreak={(minutes) => {
