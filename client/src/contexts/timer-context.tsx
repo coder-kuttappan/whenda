@@ -32,7 +32,6 @@ interface TimerContextValue {
   updateTimeSpent: () => number;
   
   // Completion handling
-  onComplete?: () => void;
   setOnComplete: (callback: (() => void) | undefined) => void;
 }
 
@@ -52,13 +51,12 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     currentTime: new Date(),
   });
 
-  // Completion callback
-  const [onComplete, setOnComplete] = useState<(() => void) | undefined>(undefined);
-  
-  // Refs for cleanup
+  // Refs for cleanup and completion callback
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const currentTimeIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const beepCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const onCompleteRef = useRef<(() => void) | undefined>(undefined);
+  const hasCompletedRef = useRef(false); // Prevent multiple completions
 
   // Helper function for beep intervals based on timer duration
   const getBeepInterval = useCallback((timerDurationMinutes: number): number => {
@@ -147,6 +145,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const initializeForTask = useCallback((task: Task, autoStart = false) => {
+    hasCompletedRef.current = false; // Reset completion flag
     const initialDuration = task.duration * 60;
     setState(prev => ({
       ...prev,
@@ -176,6 +175,12 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     return spent;
   }, []);
 
+  // Set completion callback using ref
+  const setOnComplete = useCallback((callback: (() => void) | undefined) => {
+    onCompleteRef.current = callback;
+    hasCompletedRef.current = false; // Reset completion flag when setting new callback
+  }, []);
+
   // Main timer interval effect
   useEffect(() => {
     if (state.isRunning && !state.isPaused) {
@@ -186,9 +191,10 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
             const newTime = prev.timeRemaining - 1;
             if (newTime <= 0) {
               audioManager.playCompletionSound();
-              // Call completion callback if set
-              if (onComplete) {
-                setTimeout(onComplete, 0); // Avoid setState during render
+              // Call completion callback if set (prevent multiple calls)
+              if (onCompleteRef.current && !hasCompletedRef.current) {
+                hasCompletedRef.current = true;
+                setTimeout(onCompleteRef.current, 0); // Avoid setState during render
               }
               return {
                 ...prev,
@@ -224,7 +230,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         }
       };
     }
-  }, [state.isRunning, state.isPaused, onComplete]);
+  }, [state.isRunning, state.isPaused]);
 
   // Current time update effect (for displaying dynamic end times)
   useEffect(() => {
@@ -295,7 +301,6 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     extend,
     initializeForTask,
     updateTimeSpent,
-    onComplete,
     setOnComplete,
   };
 
