@@ -156,10 +156,39 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
     }
   }, [extendAmount, lastExtendAmount, timer]);
 
-  // Notify parent component of timer state changes
+  // Notify parent component of timer state changes - use ref to avoid setState during render
+  const timerStateRef = useRef<{
+    timeRemaining: number;
+    isRunning: boolean;
+    startTime: Date | null;
+    currentTimerDuration: number;
+    currentTime: Date;
+  } | null>(null);
+  
   useEffect(() => {
     if (onTimerStateChange && task) {
-      onTimerStateChange(timer.timeRemaining, timer.isRunning, startTime, currentTimerDuration, currentTime);
+      const newState = {
+        timeRemaining: timer.timeRemaining,
+        isRunning: timer.isRunning,
+        startTime,
+        currentTimerDuration,
+        currentTime
+      };
+      
+      // Only call if state actually changed to prevent unnecessary updates
+      const prevState = timerStateRef.current;
+      if (!prevState || 
+          prevState.timeRemaining !== newState.timeRemaining ||
+          prevState.isRunning !== newState.isRunning ||
+          prevState.startTime !== newState.startTime ||
+          prevState.currentTimerDuration !== newState.currentTimerDuration) {
+        
+        timerStateRef.current = newState;
+        // Use setTimeout to avoid setState during render
+        setTimeout(() => {
+          onTimerStateChange(newState.timeRemaining, newState.isRunning, newState.startTime, newState.currentTimerDuration, newState.currentTime);
+        }, 0);
+      }
     }
   }, [timer.timeRemaining, timer.isRunning, startTime, currentTimerDuration, currentTime, onTimerStateChange, task]);
 
@@ -377,22 +406,42 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
                   {startTime ? (
                     // Has been started: show actual start time → estimated end time (even when paused)
                     (() => {
-                      const endTime = startTime && currentTimerDuration 
-                        ? new Date(startTime.getTime() + (currentTimerDuration * 1000))
-                        : null;
-                      return endTime && !isNaN(endTime.getTime())
-                        ? `${format(startTime, 'h:mm a')} → ${format(endTime, 'h:mm a')}`
-                        : format(startTime, 'h:mm a');
+                      try {
+                        if (!startTime || !currentTimerDuration || currentTimerDuration <= 0) {
+                          return format(startTime, 'h:mm a');
+                        }
+                        const endTimeMs = startTime.getTime() + (currentTimerDuration * 1000);
+                        if (isNaN(endTimeMs) || endTimeMs < 0) {
+                          return format(startTime, 'h:mm a');
+                        }
+                        const endTime = new Date(endTimeMs);
+                        if (isNaN(endTime.getTime())) {
+                          return format(startTime, 'h:mm a');
+                        }
+                        return `${format(startTime, 'h:mm a')} → ${format(endTime, 'h:mm a')}`;
+                      } catch (e) {
+                        return format(startTime, 'h:mm a');
+                      }
                     })()
                   ) : (
                     // Never started: show current time → current time + remaining duration (updates dynamically)
                     (() => {
-                      const endTime = currentTime && timer.timeRemaining 
-                        ? new Date(currentTime.getTime() + (timer.timeRemaining * 1000))
-                        : null;
-                      return endTime && !isNaN(endTime.getTime())
-                        ? `${format(currentTime, 'h:mm a')} → ${format(endTime, 'h:mm a')}`
-                        : format(currentTime, 'h:mm a');
+                      try {
+                        if (!currentTime || !timer.timeRemaining || timer.timeRemaining <= 0) {
+                          return format(currentTime, 'h:mm a');
+                        }
+                        const endTimeMs = currentTime.getTime() + (timer.timeRemaining * 1000);
+                        if (isNaN(endTimeMs) || endTimeMs < 0) {
+                          return format(currentTime, 'h:mm a');
+                        }
+                        const endTime = new Date(endTimeMs);
+                        if (isNaN(endTime.getTime())) {
+                          return format(currentTime, 'h:mm a');
+                        }
+                        return `${format(currentTime, 'h:mm a')} → ${format(endTime, 'h:mm a')}`;
+                      } catch (e) {
+                        return format(currentTime, 'h:mm a');
+                      }
                     })()
                   )}
                 </div>
