@@ -48,7 +48,11 @@ export function ActiveTimer({
 
   // Initialize timer when task changes
   useEffect(() => {
-    if (!task) return;
+    if (!task) {
+      // Clean up callback when no task
+      timer.setOnComplete(undefined);
+      return;
+    }
     
     setTitleValue(task.title);
     
@@ -100,12 +104,12 @@ export function ActiveTimer({
     }
   }, [timer.state.startTime]);
 
-  // Clean up on unmount
+  // Clean up on unmount and when task changes
   useEffect(() => {
     return () => {
       timer.setOnComplete(undefined);
     };
-  }, []);
+  }, [task?.id]);
 
   if (!task) {
     return (
@@ -186,7 +190,7 @@ export function ActiveTimer({
 
   // Duration editing
   const handleTimerClick = () => {
-    if (!timer.state.isRunning) {
+    if (!timer.state.isRunning || timer.state.isPaused) {
       setIsEditing(true);
       setEditValue((timer.state.currentTimerDuration / 60).toString());
     }
@@ -198,6 +202,7 @@ export function ActiveTimer({
       if (onUpdateTaskTitle) {
         onUpdateTaskTitle(task.id, task.title, newDuration);
       }
+      // Update timer duration without resetting start time if running/paused
       timer.reset(newDuration * 60);
     }
     setIsEditing(false);

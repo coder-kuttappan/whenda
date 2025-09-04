@@ -108,23 +108,23 @@ export function OvertimeWindow({
   if (!isVisible) return null;
 
   return (
-    <div className="fixed inset-0 bg-background z-50 flex flex-col items-center justify-center p-6">
-      <div className="text-center space-y-8 max-w-md mx-auto">
+    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 p-8 text-center space-y-6 max-w-sm mx-auto">
         
         {/* Task Title */}
         <div className="space-y-2">
-          <h1 className="text-2xl font-bold text-gray-900">{task.title}</h1>
-          <p className="text-gray-600">
+          <h2 className="text-xl font-bold text-gray-900">{task.title}</h2>
+          <p className="text-sm text-gray-600">
             Planned: {formatPlannedTime(plannedDuration)}
           </p>
         </div>
 
         {/* Overtime Counter */}
-        <div className="space-y-4">
-          <div className="text-6xl font-mono font-bold text-red-500">
+        <div className="space-y-3">
+          <div className="text-5xl font-mono font-bold text-red-500">
             +{formatTime(overtimeSeconds)}
           </div>
-          <p className="text-lg text-red-600 font-medium">
+          <p className="text-base text-red-600 font-medium">
             Overtime Mode
           </p>
         </div>
@@ -136,62 +136,62 @@ export function OvertimeWindow({
           <Button
             onClick={isPaused ? handleResume : handlePause}
             variant="outline"
-            size="lg"
-            className="w-32"
+            size="default"
+            className="w-28 h-10"
             data-testid="button-pause-resume-overtime"
           >
             {isPaused ? (
               <>
-                <Play className="w-5 h-5 mr-2" />
+                <Play className="w-4 h-4 mr-2" />
                 Resume
               </>
             ) : (
               <>
-                <Pause className="w-5 h-5 mr-2" />
+                <Pause className="w-4 h-4 mr-2" />
                 Pause
               </>
             )}
           </Button>
 
           {/* Extend Options */}
-          <div className="flex gap-3">
+          <div className="flex gap-2">
             <Button
               onClick={() => handleExtend(5)}
               variant="outline"
-              size="lg"
+              size="sm"
               data-testid="button-extend-5"
             >
-              <Plus className="w-4 h-4 mr-1" />
-              +5min
+              <Plus className="w-3 h-3 mr-1" />
+              +5
             </Button>
             <Button
               onClick={() => handleExtend(10)}
               variant="outline"
-              size="lg"
+              size="sm"
               data-testid="button-extend-10"
             >
-              <Plus className="w-4 h-4 mr-1" />
-              +10min
+              <Plus className="w-3 h-3 mr-1" />
+              +10
             </Button>
             <Button
               onClick={() => handleExtend(15)}
               variant="outline"
-              size="lg"
+              size="sm"
               data-testid="button-extend-15"
             >
-              <Plus className="w-4 h-4 mr-1" />
-              +15min
+              <Plus className="w-3 h-3 mr-1" />
+              +15
             </Button>
           </div>
 
           {/* Complete Task */}
           <Button
             onClick={handleComplete}
-            size="lg"
-            className="w-32 bg-green-600 hover:bg-green-700"
+            size="default"
+            className="w-28 h-10 bg-green-600 hover:bg-green-700"
             data-testid="button-complete-overtime"
           >
-            <Check className="w-5 h-5 mr-2" />
+            <Check className="w-4 h-4 mr-2" />
             Done
           </Button>
         </div>

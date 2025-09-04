@@ -43,7 +43,7 @@ export default function Timer() {
   const [, forceUpdate] = useState({});
   const [showOvertimeWindow, setShowOvertimeWindow] = useState(false);
 
-  // Force re-render every second when timer is active to update dynamic queue times
+  // Force re-render when timer state changes for dynamic queue updates
   useEffect(() => {
     if (timer.state.isRunning && !timer.state.isPaused) {
       const interval = setInterval(() => {
@@ -51,7 +51,7 @@ export default function Timer() {
       }, 1000);
       return () => clearInterval(interval);
     }
-  }, [timer.state.isRunning, timer.state.isPaused]);
+  }, [timer.state.isRunning, timer.state.isPaused, timer.state.timeRemaining]);
 
   const handleAddTask = (task: InsertTask) => {
     // Auto-start if there's no current task (direct entry)
@@ -234,7 +234,7 @@ export default function Timer() {
         {currentTask && (
           <OvertimeWindow
             task={currentTask}
-            plannedDuration={currentTask.duration * 60}
+            plannedDuration={timer.state.currentTimerDuration} // Use current timer duration (includes all modifications)
             onExtend={handleOvertimeExtend}
             onComplete={handleOvertimeComplete}
             onPause={handleOvertimePause}
