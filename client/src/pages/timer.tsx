@@ -236,7 +236,8 @@ export default function Timer() {
         {currentTask && (
           <OvertimeWindow
             task={currentTask}
-            plannedDuration={timer.state.currentTimerDuration} // Use current timer duration (includes all modifications)
+            plannedDuration={currentTask.duration * 60} // Show original planned duration for display
+            accumulatedTimeSpent={timer.state.totalTimeSpent} // Pass accumulated time for calculation
             onExtend={handleOvertimeExtend}
             onComplete={handleOvertimeComplete}
             onPause={handleOvertimePause}

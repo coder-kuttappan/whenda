@@ -94,7 +94,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       isRunning: false,
       isPaused: false,
       startTime: null,
-      totalTimeSpent: 0,
+      totalTimeSpent: 0, // Reset accumulated time to 0
     }));
     hasCompletedRef.current = false;
   }, []);
@@ -119,7 +119,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       isPaused: false,
       startTime: autoStart ? Date.now() : null,
       currentTimerDuration: durationInSeconds,
-      totalTimeSpent: 0,
+      totalTimeSpent: 0, // Always start with 0 accumulated time
       isBreakTask: task.isBreak || false,
     });
     hasCompletedRef.current = false;
@@ -129,12 +129,9 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const updateTimeSpent = useCallback(() => {
-    if (!state.startTime) return 0;
-    const now = Date.now();
-    const spent = Math.floor((now - state.startTime) / 1000);
-    setState(prev => ({ ...prev, totalTimeSpent: spent }));
-    return spent;
-  }, [state.startTime]);
+    // Return the accumulated time (no wall clock calculation)
+    return state.totalTimeSpent;
+  }, [state.totalTimeSpent]);
 
   const setOnComplete = useCallback((callback: (() => void) | undefined) => {
     onCompleteRef.current = callback;
@@ -150,6 +147,9 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
     intervalRef.current = setInterval(() => {
       setState(prev => {
+        // Always increment totalTimeSpent when timer is running
+        const newTimeSpent = prev.totalTimeSpent + 1;
+        
         if (prev.timeRemaining > 0) {
           const newTime = prev.timeRemaining - 1;
           if (newTime <= 0) {
@@ -163,14 +163,21 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
               ...prev,
               timeRemaining: 0,
               isRunning: false,
+              totalTimeSpent: newTimeSpent,
             };
           }
           return {
             ...prev,
             timeRemaining: newTime,
+            totalTimeSpent: newTimeSpent,
+          };
+        } else {
+          // Overtime mode - keep incrementing time spent, time remaining stays at 0
+          return {
+            ...prev,
+            totalTimeSpent: newTimeSpent,
           };
         }
-        return prev;
       });
     }, 1000);
 

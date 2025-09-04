@@ -6,7 +6,8 @@ import { audioManager } from '@/lib/audio';
 
 interface OvertimeWindowProps {
   task: Task;
-  plannedDuration: number; // in seconds
+  plannedDuration: number; // in seconds - original planned duration for display
+  accumulatedTimeSpent: number; // in seconds - accumulated time spent during countdown
   onExtend: (minutes: number) => void;
   onComplete: (totalTimeSpent: number) => void;
   onPause: () => void;
@@ -16,6 +17,7 @@ interface OvertimeWindowProps {
 export function OvertimeWindow({ 
   task, 
   plannedDuration, 
+  accumulatedTimeSpent,
   onExtend, 
   onComplete, 
   onPause,
@@ -89,7 +91,9 @@ export function OvertimeWindow({
   };
 
   const handleComplete = () => {
-    const totalTimeSpent = (plannedDuration + overtimeSeconds) / 60; // Convert to minutes
+    // accumulatedTimeSpent is the time spent during countdown
+    // overtimeSeconds is additional time spent in this overtime window  
+    const totalTimeSpent = (accumulatedTimeSpent + overtimeSeconds) / 60; // Convert to minutes
     cleanup();
     onComplete(totalTimeSpent);
   };
