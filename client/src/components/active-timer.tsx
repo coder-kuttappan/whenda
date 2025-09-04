@@ -108,7 +108,7 @@ export function ActiveTimer({
     return () => {
       timer.setOnComplete(undefined);
     };
-  }, [timer]);
+  }, []);
 
   if (!task) {
     return (
@@ -121,27 +121,24 @@ export function ActiveTimer({
   const isBreakTask = task.isBreak || false;
 
   // Helper functions for time calculations with safe validation
-  const safeFormatTime = (date: Date | null, fallback = "N/A"): string => {
-    if (!date) return fallback;
+  const safeFormatTime = (timestamp: number | null, fallback = "N/A"): string => {
+    if (!timestamp) return fallback;
     try {
-      if (isNaN(date.getTime())) return fallback;
-      return format(date, 'h:mm a');
+      if (isNaN(timestamp)) return fallback;
+      return format(new Date(timestamp), 'h:mm a');
     } catch (e) {
       return fallback;
     }
   };
 
-  const calculateEndTime = (startTime: Date | null, duration: number): string => {
+  const calculateEndTime = (startTime: number | null, duration: number): string => {
     if (!startTime || !duration || duration <= 0) return "N/A";
     
     try {
-      const endTimeMs = startTime.getTime() + (duration * 1000);
+      const endTimeMs = startTime + (duration * 1000);
       if (isNaN(endTimeMs) || endTimeMs < 0) return "N/A";
       
-      const endTime = new Date(endTimeMs);
-      if (isNaN(endTime.getTime())) return "N/A";
-      
-      return safeFormatTime(endTime);
+      return safeFormatTime(endTimeMs);
     } catch (e) {
       return "N/A";
     }
@@ -289,15 +286,11 @@ export function ActiveTimer({
                         if (!timer.state.startTime || !timer.state.currentTimerDuration || timer.state.currentTimerDuration <= 0) {
                           return safeFormatTime(timer.state.startTime);
                         }
-                        const endTimeMs = timer.state.startTime.getTime() + (timer.state.currentTimerDuration * 1000);
+                        const endTimeMs = timer.state.startTime + (timer.state.currentTimerDuration * 1000);
                         if (isNaN(endTimeMs) || endTimeMs < 0) {
                           return safeFormatTime(timer.state.startTime);
                         }
-                        const endTime = new Date(endTimeMs);
-                        if (isNaN(endTime.getTime())) {
-                          return safeFormatTime(timer.state.startTime);
-                        }
-                        return `${safeFormatTime(timer.state.startTime)} → ${safeFormatTime(endTime)}`;
+                        return `${safeFormatTime(timer.state.startTime)} → ${safeFormatTime(endTimeMs)}`;
                       } catch (e) {
                         return safeFormatTime(timer.state.startTime);
                       }
@@ -307,19 +300,15 @@ export function ActiveTimer({
                     (() => {
                       try {
                         if (!currentTime || !timer.state.timeRemaining || timer.state.timeRemaining <= 0) {
-                          return safeFormatTime(currentTime);
+                          return safeFormatTime(currentTime.getTime());
                         }
                         const endTimeMs = currentTime.getTime() + (timer.state.timeRemaining * 1000);
                         if (isNaN(endTimeMs) || endTimeMs < 0) {
-                          return safeFormatTime(currentTime);
+                          return safeFormatTime(currentTime.getTime());
                         }
-                        const endTime = new Date(endTimeMs);
-                        if (isNaN(endTime.getTime())) {
-                          return safeFormatTime(currentTime);
-                        }
-                        return `${safeFormatTime(currentTime)} → ${safeFormatTime(endTime)}`;
+                        return `${safeFormatTime(currentTime.getTime())} → ${safeFormatTime(endTimeMs)}`;
                       } catch (e) {
-                        return safeFormatTime(currentTime);
+                        return safeFormatTime(currentTime.getTime());
                       }
                     })()
                   )}

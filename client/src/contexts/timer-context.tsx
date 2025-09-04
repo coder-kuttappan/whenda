@@ -8,7 +8,7 @@ interface TimerState {
   isRunning: boolean;
   isPaused: boolean;
   isCountingUp: boolean;
-  startTime: Date | null;
+  startTime: number | null; // Use timestamp instead of Date object
   currentTimerDuration: number;
   totalTimeSpent: number;
 }
@@ -64,7 +64,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       isRunning: true,
       isPaused: false,
-      startTime: prev.startTime || new Date(),
+      startTime: prev.startTime || Date.now(),
     }));
     lastBeepTimeRef.current = Date.now();
   }, []);
@@ -76,7 +76,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       isPaused: true,
     }));
     cleanup();
-  }, [cleanup]);
+  }, []);
 
   const resume = useCallback(() => {
     setState(prev => ({
@@ -98,7 +98,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       totalTimeSpent: 0,
     }));
     hasCompletedRef.current = false;
-  }, [cleanup]);
+  }, []);
 
   const extend = useCallback((additionalMinutes: number) => {
     setState(prev => ({
@@ -116,7 +116,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       isRunning: autoStart,
       isPaused: false,
       isCountingUp: false,
-      startTime: autoStart ? new Date() : null,
+      startTime: autoStart ? Date.now() : null,
       currentTimerDuration: durationInSeconds,
       totalTimeSpent: 0,
     });
@@ -124,13 +124,12 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     if (autoStart) {
       lastBeepTimeRef.current = Date.now();
     }
-  }, [cleanup]);
+  }, []);
 
   const updateTimeSpent = useCallback(() => {
     if (!state.startTime) return 0;
     const now = Date.now();
-    const startTimeMs = state.startTime.getTime();
-    const spent = Math.floor((now - startTimeMs) / 1000);
+    const spent = Math.floor((now - state.startTime) / 1000);
     setState(prev => ({ ...prev, totalTimeSpent: spent }));
     return spent;
   }, [state.startTime]);
@@ -179,30 +178,34 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     }, 1000);
 
     return cleanup;
-  }, [state.isRunning, state.isPaused, cleanup]);
+  }, [state.isRunning, state.isPaused]);
 
-  // Beeping logic
+  // Beeping logic - stable intervals without timeRemaining dependency
   useEffect(() => {
-    if (!state.isRunning || state.isPaused) return;
+    if (!state.isRunning || state.isPaused) {
+      if (beepIntervalRef.current) {
+        clearInterval(beepIntervalRef.current);
+        beepIntervalRef.current = null;
+      }
+      return;
+    }
 
-    // Simple beeping logic
-    if (state.isCountingUp) {
-      // Beep every second during overtime
-      beepIntervalRef.current = setInterval(() => {
+    // Single beeping interval that checks state dynamically
+    beepIntervalRef.current = setInterval(() => {
+      if (state.isCountingUp) {
+        // Beep every second during overtime
         audioManager.playTickSound();
-      }, 1000);
-    } else if (state.timeRemaining > 0) {
-      // Beep every minute for last 5 minutes
-      beepIntervalRef.current = setInterval(() => {
+      } else if (state.timeRemaining > 0 && state.timeRemaining <= 300) {
+        // Beep every minute for last 5 minutes
         const now = Date.now();
         const timeSinceLastBeep = (now - lastBeepTimeRef.current) / 1000;
         
-        if (state.timeRemaining <= 300 && timeSinceLastBeep >= 60) {
+        if (timeSinceLastBeep >= 60) {
           audioManager.playTickSound();
           lastBeepTimeRef.current = now;
         }
-      }, 1000);
-    }
+      }
+    }, 1000);
 
     return () => {
       if (beepIntervalRef.current) {
@@ -210,7 +213,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         beepIntervalRef.current = null;
       }
     };
-  }, [state.isRunning, state.isPaused, state.isCountingUp, state.timeRemaining]);
+  }, [state.isRunning, state.isPaused, state.isCountingUp]);
 
   const value: TimerContextValue = {
     state,

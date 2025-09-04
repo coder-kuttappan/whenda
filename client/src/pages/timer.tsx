@@ -144,11 +144,11 @@ export default function Timer() {
             if (timer.state.startTime) {
               // Has been started: use start time + current timer duration (includes extensions)
               const durationToUse = timer.state.currentTimerDuration || currentTask.duration * 60;
-              const endTime = new Date(timer.state.startTime.getTime() + (durationToUse * 1000));
+              const endTime = new Date(timer.state.startTime + (durationToUse * 1000));
               return !isNaN(endTime.getTime()) ? endTime : undefined;
             } else {
               // Never started: use dynamic current time + remaining time (updates every second)
-              const baseTime = timer.state.currentTime || new Date();
+              const baseTime = new Date(); // Use current time instead of missing currentTime
               const endTime = new Date(baseTime.getTime() + (timer.state.timeRemaining * 1000));
               return !isNaN(endTime.getTime()) ? endTime : undefined;
             }
