@@ -97,8 +97,17 @@ export default function Timer() {
   const handleOvertimeExtend = (minutes: number) => {
     setExtendAmount(minutes);
     setShowOvertimeWindow(false);
-    // Reset extend amount after a short delay to prevent re-extending
-    setTimeout(() => setExtendAmount(0), 100);
+    // Trigger auto-start when returning from overtime
+    setShouldAutoStartNext(true);
+    
+    // Force immediate re-render to refresh timer state
+    forceUpdate({});
+    
+    // Reset both flags after a short delay
+    setTimeout(() => {
+      setExtendAmount(0);
+      setShouldAutoStartNext(false);
+    }, 100);
   };
 
   const handleOvertimeComplete = (totalTimeSpent: number) => {
