@@ -5,6 +5,9 @@ import { TaskQueue } from "@/components/task-queue";
 import { TransitionModal } from "@/components/transition-modal";
 import { useTasks } from "@/hooks/use-tasks";
 import { InsertTask } from "@shared/schema";
+import { audioManager } from "@/lib/audio";
+import { Button } from "@/components/ui/button";
+import { Volume2, VolumeX } from "lucide-react";
 
 export default function Timer() {
   const {
@@ -34,6 +37,7 @@ export default function Timer() {
   const [breakStartTime, setBreakStartTime] = useState<Date | null>(null);
   const [shouldAutoStartNext, setShouldAutoStartNext] = useState(false);
   const [currentOvertimeSeconds, setCurrentOvertimeSeconds] = useState(0);
+  const [isMuted, setIsMuted] = useState(audioManager.muted);
   const [activeTimerState, setActiveTimerState] = useState<{
     timeRemaining: number;
     isRunning: boolean;
@@ -101,9 +105,23 @@ export default function Timer() {
     <div className="min-h-screen py-8 px-4 bg-gray-50">
       <div className="max-w-md mx-auto">
         {/* App Header */}
-        <header className="text-center mb-8">
+        <header className="text-center mb-8 relative">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">When Da</h1>
           <p className="text-gray-600">Not Wednesday. Not Someday. Just When Da?</p>
+          
+          {/* Mute Toggle Button */}
+          <Button
+            onClick={() => {
+              const newMuteState = audioManager.toggleMute();
+              setIsMuted(newMuteState);
+            }}
+            variant="ghost"
+            size="sm"
+            className="absolute top-0 right-0 p-2 text-gray-400 hover:text-gray-600"
+            title={isMuted ? "Unmute sounds" : "Mute sounds"}
+          >
+            {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+          </Button>
         </header>
 
         {/* Task Input */}

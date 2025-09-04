@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
 import { Task } from "@shared/schema";
 import { formatDuration } from "@/lib/time-parser";
-import { playBeep } from "@/lib/audio-utils";
+import { audioManager } from "@/lib/audio";
 
 interface TransitionModalProps {
   isVisible: boolean;
@@ -54,7 +54,7 @@ export function TransitionModal({
             // Switch to counting up when micro break ends
             setIsCountingUp(true);
             // Play sound when micro break ends
-            playBeep(800, 0.5, 0.3);
+            audioManager.beep('progress');
             return 0;
           }
           return prev - 1;

@@ -6,7 +6,7 @@ import { Task } from "@shared/schema";
 import { useTimer } from "@/hooks/use-timer";
 import { useEffect, useState, useRef, useCallback } from "react";
 import confetti from "canvas-confetti";
-import { playBeep, getBeepInterval } from "@/lib/audio-utils";
+import { audioManager } from "@/lib/audio";
 
 interface ActiveTimerProps {
   task: Task | null;
@@ -179,6 +179,17 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
     if (!timer.isRunning || !task || !startTime || timer.timeRemaining <= 0) return;
     
     const beepInterval = getBeepInterval(task.duration);
+
+    // Helper function for beep intervals based on timer duration
+    function getBeepInterval(timerDurationMinutes: number): number {
+      if (timerDurationMinutes <= 5) {
+        return 60; // Every minute for timers 5 minutes or less
+      } else if (timerDurationMinutes <= 10) {
+        return 120; // Every 2 minutes for timers up to 10 minutes
+      } else {
+        return 300; // Every 5 minutes for longer timers
+      }
+    }
     let localLastBeep = lastBeepTime;
     
     const checkBeep = setInterval(() => {
@@ -189,7 +200,7 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
       const timeSinceLastBeep = (now - localLastBeep) / 1000;
       
       if (timeSinceLastBeep >= beepInterval) {
-        playBeep(600, 0.3, 0.2);
+        audioManager.beep('tick');
         localLastBeep = now;
         setLastBeepTime(now);
       }
