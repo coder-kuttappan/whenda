@@ -84,6 +84,7 @@ export function OvertimeWindow({
   };
 
   const handleExtend = (minutes: number) => {
+    console.log('OvertimeWindow: handleExtend called with minutes =', minutes);
     onExtend(minutes);
     // Don't cleanup here - parent will handle transition back to main timer
   };
@@ -161,7 +162,6 @@ export function OvertimeWindow({
               size="sm"
               data-testid="button-extend-5"
             >
-              <Plus className="w-3 h-3 mr-1" />
               +5
             </Button>
             <Button
@@ -170,7 +170,6 @@ export function OvertimeWindow({
               size="sm"
               data-testid="button-extend-10"
             >
-              <Plus className="w-3 h-3 mr-1" />
               +10
             </Button>
             <Button
@@ -179,7 +178,6 @@ export function OvertimeWindow({
               size="sm"
               data-testid="button-extend-15"
             >
-              <Plus className="w-3 h-3 mr-1" />
               +15
             </Button>
           </div>

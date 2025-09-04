@@ -100,8 +100,12 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const extend = useCallback((additionalMinutes: number) => {
+    console.log('TimerContext: extend called with additionalMinutes =', additionalMinutes);
+    console.log('TimerContext: converting to seconds =', additionalMinutes * 60);
     setState(prev => {
       const newTimeRemaining = prev.timeRemaining + (additionalMinutes * 60);
+      console.log('TimerContext: prev.timeRemaining =', prev.timeRemaining);
+      console.log('TimerContext: newTimeRemaining =', newTimeRemaining);
       return {
         ...prev,
         timeRemaining: newTimeRemaining,

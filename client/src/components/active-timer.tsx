@@ -90,6 +90,8 @@ export function ActiveTimer({
   // Handle extension amount from modal
   useEffect(() => {
     if (extendAmount && extendAmount !== 0) {
+      console.log('ActiveTimer: received extendAmount =', extendAmount);
+      console.log('ActiveTimer: calling timer.extend with =', extendAmount);
       timer.extend(extendAmount);
     }
   }, [extendAmount]);

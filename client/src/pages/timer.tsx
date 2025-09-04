@@ -95,7 +95,9 @@ export default function Timer() {
   };
 
   const handleOvertimeExtend = (minutes: number) => {
+    console.log('timer.tsx: handleOvertimeExtend called with minutes =', minutes);
     setExtendAmount(minutes);
+    console.log('timer.tsx: setExtendAmount called with =', minutes);
     setShowOvertimeWindow(false);
     // Trigger auto-start when returning from overtime
     setShouldAutoStartNext(true);
