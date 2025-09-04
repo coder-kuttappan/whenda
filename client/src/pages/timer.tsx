@@ -43,15 +43,15 @@ export default function Timer() {
   const [, forceUpdate] = useState({});
   const [showOvertimeWindow, setShowOvertimeWindow] = useState(false);
 
-  // Force re-render when timer state changes for dynamic queue updates
+  // Force re-render every second when there's an active task for dynamic queue updates
   useEffect(() => {
-    if (timer.state.isRunning && !timer.state.isPaused) {
+    if (currentTask) {
       const interval = setInterval(() => {
         forceUpdate({});
       }, 1000);
       return () => clearInterval(interval);
     }
-  }, [timer.state.isRunning, timer.state.isPaused, timer.state.timeRemaining]);
+  }, [currentTask]);
 
   const handleAddTask = (task: InsertTask) => {
     // Auto-start if there's no current task (direct entry)
