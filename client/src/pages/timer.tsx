@@ -4,6 +4,7 @@ import { ActiveTimer } from "@/components/active-timer";
 import { TaskQueue } from "@/components/task-queue";
 import { TransitionModal } from "@/components/transition-modal";
 import { useTasks } from "@/hooks/use-tasks";
+import { useTimerContext } from "@/contexts/timer-context";
 import { InsertTask } from "@shared/schema";
 import { audioManager } from "@/lib/audio";
 import { Button } from "@/components/ui/button";
@@ -30,21 +31,14 @@ export default function Timer() {
     clearAllTasks,
     createBreakTask,
   } = useTasks();
+  const timer = useTimerContext();
 
   const [showTransition, setShowTransition] = useState(false);
   const [extendAmount, setExtendAmount] = useState(0);
   const [autoPlay, setAutoPlay] = useState(false); // Default to false so users see micro break
   const [breakStartTime, setBreakStartTime] = useState<Date | null>(null);
   const [shouldAutoStartNext, setShouldAutoStartNext] = useState(false);
-  const [currentOvertimeSeconds, setCurrentOvertimeSeconds] = useState(0);
   const [isMuted, setIsMuted] = useState(audioManager.muted);
-  const [activeTimerState, setActiveTimerState] = useState<{
-    timeRemaining: number;
-    isRunning: boolean;
-    startTime: Date | null;
-    currentTimerDuration?: number;
-    currentTime?: Date;
-  } | null>(null);
 
   const handleAddTask = (task: InsertTask) => {
     // Auto-start if there's no current task (direct entry)
@@ -138,9 +132,6 @@ export default function Timer() {
           onLogTimeSpent={logTimeSpent}
           extendAmount={extendAmount}
           autoStart={shouldAutoStartNext}
-          onTimerStateChange={useCallback((timeRemaining: number, isRunning: boolean, startTime: Date | null, currentTimerDuration?: number, currentTime?: Date) => {
-            setActiveTimerState({ timeRemaining, isRunning, startTime, currentTimerDuration, currentTime });
-          }, [])}
         />
 
         {/* Task Queue */}
@@ -148,26 +139,24 @@ export default function Timer() {
           tasks={queuedTasks}
           completedTasks={completedTasks}
           activeTaskEndTime={(() => {
-            if (!currentTask || !activeTimerState) return undefined;
+            if (!currentTask) return undefined;
             
-            if (activeTimerState.startTime) {
+            if (timer.state.startTime) {
               // Has been started: use start time + current timer duration (includes extensions)
-              const durationToUse = activeTimerState.currentTimerDuration 
-                ? activeTimerState.currentTimerDuration 
-                : currentTask.duration * 60; // fallback to original duration in seconds
-              const endTime = new Date(activeTimerState.startTime.getTime() + (durationToUse * 1000));
+              const durationToUse = timer.state.currentTimerDuration || currentTask.duration * 60;
+              const endTime = new Date(timer.state.startTime.getTime() + (durationToUse * 1000));
               return !isNaN(endTime.getTime()) ? endTime : undefined;
             } else {
               // Never started: use dynamic current time + remaining time (updates every second)
-              const baseTime = activeTimerState.currentTime || new Date();
-              const endTime = new Date(baseTime.getTime() + (activeTimerState.timeRemaining * 1000));
+              const baseTime = timer.state.currentTime || new Date();
+              const endTime = new Date(baseTime.getTime() + (timer.state.timeRemaining * 1000));
               return !isNaN(endTime.getTime()) ? endTime : undefined;
             }
           })()}
           activeTaskRemainingMinutes={(() => {
-            if (!currentTask || !activeTimerState) return undefined;
+            if (!currentTask) return undefined;
             // Convert seconds to minutes and round up
-            return Math.ceil(activeTimerState.timeRemaining / 60);
+            return Math.ceil(timer.state.timeRemaining / 60);
           })()}
           onRemoveTask={removeTask}
           onUpdateTask={updateTask}
@@ -205,8 +194,7 @@ export default function Timer() {
           isBreakTask={currentTask?.isBreak || false}
           breakStartTime={breakStartTime}
           autoPlay={autoPlay}
-          overtimeSeconds={currentOvertimeSeconds}
-          onOvertimeUpdate={setCurrentOvertimeSeconds}
+          overtimeSeconds={timer.state.isCountingUp ? Math.abs(timer.state.timeRemaining) : 0}
         />
 
         {/* Auto-play toggle */}
