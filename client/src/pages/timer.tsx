@@ -119,6 +119,9 @@ export default function Timer() {
   };
 
   const handleOvertimePause = () => {
+    // Pause the main timer context
+    timer.pause();
+    // Close overtime window and return to main dial
     setShowOvertimeWindow(false);
   };
 
