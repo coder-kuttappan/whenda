@@ -32,7 +32,6 @@ export default function Timer() {
   } = useTasks();
 
   const [showTransition, setShowTransition] = useState(false);
-  const [extendAmount, setExtendAmount] = useState(0);
   const [autoPlay, setAutoPlay] = useState(false); // Default to false so users see micro break
   const [breakStartTime, setBreakStartTime] = useState<Date | null>(null);
   const [shouldAutoStartNext, setShouldAutoStartNext] = useState(false);
@@ -79,11 +78,14 @@ export default function Timer() {
     doneTask(taskId, timeSpent);
   };
 
-  const handleExtendTimer = (minutes: number) => {
-    setExtendAmount(minutes);
-    setShowTransition(false);
-    // Reset extend amount after a short delay to prevent re-extending
-    setTimeout(() => setExtendAmount(0), 100);
+  // Unified extension handler - will be passed to timer component via ref
+  const [timerExtend, setTimerExtend] = useState<((minutes: number) => void) | null>(null);
+  
+  const handleExtend = (minutes: number) => {
+    if (timerExtend) {
+      timerExtend(minutes);
+      setShowTransition(false);
+    }
   };
 
   const handleProceedToNext = () => {
@@ -136,7 +138,8 @@ export default function Timer() {
           onRemoveTask={removeTask}
           onUpdateTaskTitle={updateTaskTitle}
           onLogTimeSpent={logTimeSpent}
-          extendAmount={extendAmount}
+          onExtend={handleExtend}
+          onRegisterExtend={setTimerExtend}
           autoStart={shouldAutoStartNext}
           onTimerStateChange={useCallback((timeRemaining: number, isRunning: boolean, startTime: Date | null, currentTimerDuration?: number, currentTime?: Date) => {
             setActiveTimerState({ timeRemaining, isRunning, startTime, currentTimerDuration, currentTime });
@@ -155,11 +158,13 @@ export default function Timer() {
               const durationToUse = activeTimerState.currentTimerDuration 
                 ? activeTimerState.currentTimerDuration 
                 : currentTask.duration * 60; // fallback to original duration in seconds
-              return new Date(activeTimerState.startTime.getTime() + (durationToUse * 1000));
+              const endTime = new Date(activeTimerState.startTime.getTime() + (durationToUse * 1000));
+              return !isNaN(endTime.getTime()) ? endTime : undefined;
             } else {
               // Never started: use dynamic current time + remaining time (updates every second)
               const baseTime = activeTimerState.currentTime || new Date();
-              return new Date(baseTime.getTime() + (activeTimerState.timeRemaining * 1000));
+              const endTime = new Date(baseTime.getTime() + (activeTimerState.timeRemaining * 1000));
+              return !isNaN(endTime.getTime()) ? endTime : undefined;
             }
           })()}
           activeTaskRemainingMinutes={(() => {
@@ -183,7 +188,7 @@ export default function Timer() {
           isVisible={showTransition}
           currentTask={currentTask}
           nextTask={queuedTasks[0] || null}
-          onExtendTimer={handleExtendTimer}
+          onExtendTimer={handleExtend}
           onProceedToNext={handleProceedToNext}
           onPause={() => setShowTransition(false)}
           onTakeBreak={(minutes) => {

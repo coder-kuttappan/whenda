@@ -16,13 +16,14 @@ interface ActiveTimerProps {
   onRemoveTask?: (taskId: string) => void;
   onUpdateTaskTitle?: (taskId: string, title: string, duration?: number) => void;
   onLogTimeSpent?: (taskId: string, timeSpent: number) => void;
-  extendAmount?: number;
+  onExtend?: (minutes: number) => void;
+  onRegisterExtend?: (extendFn: (minutes: number) => void) => void;
   className?: string;
   autoStart?: boolean;
   onTimerStateChange?: (timeRemaining: number, isRunning: boolean, startTime: Date | null, currentTimerDuration?: number, currentTime?: Date) => void;
 }
 
-export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRemoveTask, onUpdateTaskTitle, onLogTimeSpent, extendAmount, className, autoStart, onTimerStateChange }: ActiveTimerProps) {
+export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRemoveTask, onUpdateTaskTitle, onLogTimeSpent, onExtend, onRegisterExtend, className, autoStart, onTimerStateChange }: ActiveTimerProps) {
   const [isShaking, setIsShaking] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState("");
@@ -145,16 +146,18 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
     setStartTime(null);
   };
 
-  // Handle extend amount from transition modal - only trigger on positive values
-  const [lastExtendAmount, setLastExtendAmount] = useState(0);
+  // Register our extension function with parent and create unified handler
+  const handleExtend = useCallback((minutes: number) => {
+    timer.extend(minutes);
+    setCurrentTimerDuration(prev => prev + (minutes * 60));
+  }, [timer]);
+  
+  // Register extension handler only once when component mounts to avoid setState during render
   useEffect(() => {
-    if (extendAmount && extendAmount !== 0 && extendAmount !== lastExtendAmount) {
-      timer.extend(extendAmount);
-      // Update the current timer duration to reflect the extension
-      setCurrentTimerDuration(prev => prev + (extendAmount * 60));
-      setLastExtendAmount(extendAmount);
+    if (onRegisterExtend) {
+      onRegisterExtend(handleExtend);
     }
-  }, [extendAmount, lastExtendAmount]);
+  }, []); // Empty dependency array to run only once
 
   // Notify parent component of timer state changes
   useEffect(() => {
@@ -376,10 +379,24 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
                 <div className="text-xs text-gray-500 mt-1">
                   {startTime ? (
                     // Has been started: show actual start time → estimated end time (even when paused)
-                    `${format(startTime, 'h:mm a')} → ${format(new Date(startTime.getTime() + currentTimerDuration * 1000), 'h:mm a')}`
+                    (() => {
+                      const endTime = startTime && currentTimerDuration 
+                        ? new Date(startTime.getTime() + (currentTimerDuration * 1000))
+                        : null;
+                      return endTime && !isNaN(endTime.getTime())
+                        ? `${format(startTime, 'h:mm a')} → ${format(endTime, 'h:mm a')}`
+                        : format(startTime, 'h:mm a');
+                    })()
                   ) : (
                     // Never started: show current time → current time + remaining duration (updates dynamically)
-                    `${format(currentTime, 'h:mm a')} → ${format(new Date(currentTime.getTime() + timer.timeRemaining * 1000), 'h:mm a')}`
+                    (() => {
+                      const endTime = currentTime && timer.timeRemaining 
+                        ? new Date(currentTime.getTime() + (timer.timeRemaining * 1000))
+                        : null;
+                      return endTime && !isNaN(endTime.getTime())
+                        ? `${format(currentTime, 'h:mm a')} → ${format(endTime, 'h:mm a')}`
+                        : format(currentTime, 'h:mm a');
+                    })()
                   )}
                 </div>
               )}
@@ -401,10 +418,7 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
         <div className="relative flex items-center justify-center mb-6">
           {/* -5 button on left */}
           <Button
-            onClick={() => {
-              timer.extend(-5);
-              setCurrentTimerDuration(prev => Math.max(60, prev - (5 * 60))); // Minimum 1 minute
-            }}
+            onClick={() => handleExtend(-5)}
             size="sm"
             variant="outline"
             className="px-1.5 py-0.5 mr-4 bg-red-50 border-red-200 text-red-600 hover:bg-red-100 transition-colors rounded-full text-xs"
@@ -481,10 +495,7 @@ export function ActiveTimer({ task, onTaskComplete, onTaskDone, onSkipTask, onRe
 
           {/* +5 button on right */}
           <Button
-            onClick={() => {
-              timer.extend(5);
-              setCurrentTimerDuration(prev => prev + (5 * 60));
-            }}
+            onClick={() => handleExtend(5)}
             size="sm"
             variant="outline"
             className="px-1.5 py-0.5 ml-4 bg-green-50 border-green-200 text-green-600 hover:bg-green-100 transition-colors rounded-full text-xs"
