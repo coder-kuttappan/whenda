@@ -46,7 +46,7 @@ export function ActiveTimer({
   const inputRef = useRef<HTMLInputElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
 
-  // Initialize timer when task changes
+  // Initialize timer when task changes (NOT when autoStart changes)
   useEffect(() => {
     if (!task) {
       // Clean up callback when no task
@@ -56,7 +56,6 @@ export function ActiveTimer({
     
     setTitleValue(task.title);
     
-    const shouldAutoStart = task.isBreak || autoStart || task.autoStart;
     timer.initializeForTask(task, false); // Always initialize without auto-start
     
     // Set completion callback
@@ -73,25 +72,26 @@ export function ActiveTimer({
       });
     });
 
-    // Handle auto-start after initialization
+    setShouldShowPlayButton(true); // Show play button by default
+  }, [task?.id, task?.isBreak]);
+
+  // Handle auto-start separately (this won't reinitialize the timer)
+  useEffect(() => {
+    if (!task) return;
+    
+    const shouldAutoStart = task.isBreak || autoStart || task.autoStart;
     if (shouldAutoStart) {
       // Small delay to ensure timer is initialized
       setTimeout(() => {
         timer.start();
         setShouldShowPlayButton(false);
       }, 10);
-    } else {
-      setTimeout(() => {
-        setShouldShowPlayButton(true);
-      }, 50);
     }
-  }, [task?.id, task?.isBreak, autoStart]);
+  }, [task?.id, autoStart]);
 
   // Handle extension amount from modal
   useEffect(() => {
     if (extendAmount && extendAmount !== 0) {
-      console.log('ActiveTimer: received extendAmount =', extendAmount);
-      console.log('ActiveTimer: calling timer.extend with =', extendAmount);
       timer.extend(extendAmount);
     }
   }, [extendAmount]);

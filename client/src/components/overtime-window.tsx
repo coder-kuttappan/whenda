@@ -84,7 +84,6 @@ export function OvertimeWindow({
   };
 
   const handleExtend = (minutes: number) => {
-    console.log('OvertimeWindow: handleExtend called with minutes =', minutes);
     onExtend(minutes);
     // Don't cleanup here - parent will handle transition back to main timer
   };
