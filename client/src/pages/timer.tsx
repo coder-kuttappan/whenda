@@ -174,17 +174,10 @@ export default function Timer() {
           activeTaskEndTime={(() => {
             if (!currentTask) return undefined;
             
-            if (timer.state.startTime) {
-              // Has been started: use start time + current timer duration (includes extensions)
-              const durationToUse = timer.state.currentTimerDuration || currentTask.duration * 60;
-              const endTime = new Date(timer.state.startTime + (durationToUse * 1000));
-              return !isNaN(endTime.getTime()) ? endTime : undefined;
-            } else {
-              // Never started: use dynamic current time + remaining time (updates every second)
-              const baseTime = new Date(); // Use current time instead of missing currentTime
-              const endTime = new Date(baseTime.getTime() + (timer.state.timeRemaining * 1000));
-              return !isNaN(endTime.getTime()) ? endTime : undefined;
-            }
+            // Always use current time + remaining time for live updates
+            const now = new Date();
+            const endTime = new Date(now.getTime() + (timer.state.timeRemaining * 1000));
+            return !isNaN(endTime.getTime()) ? endTime : undefined;
           })()}
           activeTaskRemainingMinutes={(() => {
             if (!currentTask) return undefined;
