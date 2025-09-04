@@ -76,7 +76,7 @@ export function ActiveTimer({
         setShouldShowPlayButton(true);
       }, 50);
     }
-  }, [task?.id, task?.isBreak]);
+  }, [task?.id, task?.isBreak, autoStart]);
 
   // Handle autoStart flag changes
   useEffect(() => {
@@ -84,14 +84,14 @@ export function ActiveTimer({
       timer.start();
       setShouldShowPlayButton(false);
     }
-  }, [autoStart]);
+  }, [autoStart, task]);
 
   // Handle extension amount from modal
   useEffect(() => {
     if (extendAmount && extendAmount !== 0) {
       timer.extend(extendAmount);
     }
-  }, [extendAmount, timer]);
+  }, [extendAmount]);
 
   // Update current time for dynamic displays
   useEffect(() => {
