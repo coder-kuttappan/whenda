@@ -101,11 +101,16 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const extend = useCallback((additionalMinutes: number) => {
-    setState(prev => ({
-      ...prev,
-      timeRemaining: prev.timeRemaining + (additionalMinutes * 60),
-      currentTimerDuration: prev.currentTimerDuration + (additionalMinutes * 60),
-    }));
+    setState(prev => {
+      const newTimeRemaining = prev.timeRemaining + (additionalMinutes * 60);
+      return {
+        ...prev,
+        timeRemaining: newTimeRemaining,
+        currentTimerDuration: prev.currentTimerDuration + (additionalMinutes * 60),
+        // Exit overtime mode if extending gives us positive time
+        isCountingUp: newTimeRemaining <= 0 ? prev.isCountingUp : false,
+      };
+    });
   }, []);
 
   const initializeForTask = useCallback((task: Task, autoStart = false) => {
