@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { TaskInput } from "@/components/task-input";
 import { ActiveTimer } from "@/components/active-timer";
 import { TaskQueue } from "@/components/task-queue";
@@ -39,6 +39,17 @@ export default function Timer() {
   const [breakStartTime, setBreakStartTime] = useState<Date | null>(null);
   const [shouldAutoStartNext, setShouldAutoStartNext] = useState(false);
   const [isMuted, setIsMuted] = useState(audioManager.muted);
+  const [, forceUpdate] = useState({});
+
+  // Force re-render every second when timer is active to update dynamic queue times
+  useEffect(() => {
+    if (timer.state.isRunning && !timer.state.isPaused) {
+      const interval = setInterval(() => {
+        forceUpdate({});
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [timer.state.isRunning, timer.state.isPaused]);
 
   const handleAddTask = (task: InsertTask) => {
     // Auto-start if there's no current task (direct entry)

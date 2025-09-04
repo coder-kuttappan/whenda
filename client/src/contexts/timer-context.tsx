@@ -11,6 +11,7 @@ interface TimerState {
   startTime: number | null; // Use timestamp instead of Date object
   currentTimerDuration: number;
   totalTimeSpent: number;
+  isBreakTask: boolean; // Track if current task is a break
 }
 
 // Timer context interface
@@ -37,6 +38,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     startTime: null,
     currentTimerDuration: 0,
     totalTimeSpent: 0,
+    isBreakTask: false,
   });
 
   // Refs for intervals and callbacks
@@ -124,6 +126,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       startTime: autoStart ? Date.now() : null,
       currentTimerDuration: durationInSeconds,
       totalTimeSpent: 0,
+      isBreakTask: task.isBreak || false,
     });
     hasCompletedRef.current = false;
     if (autoStart) {
@@ -198,16 +201,33 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     // Single beeping interval that checks state dynamically
     beepIntervalRef.current = setInterval(() => {
       if (state.isCountingUp) {
-        // Beep every second during overtime
-        audioManager.playTickSound();
-      } else if (state.timeRemaining > 0 && state.timeRemaining <= 300) {
-        // Beep every minute for last 5 minutes
-        const now = Date.now();
-        const timeSinceLastBeep = (now - lastBeepTimeRef.current) / 1000;
-        
-        if (timeSinceLastBeep >= 60) {
+        if (state.isBreakTask) {
+          // Micro break: gentle progress beep every 10 seconds (less urgent)
+          const now = Date.now();
+          const timeSinceLastBeep = (now - lastBeepTimeRef.current) / 1000;
+          if (timeSinceLastBeep >= 10) {
+            audioManager.beep('progress');
+            lastBeepTimeRef.current = now;
+          }
+        } else {
+          // Regular overtime: urgent beep every second
           audioManager.playTickSound();
-          lastBeepTimeRef.current = now;
+        }
+      } else if (state.timeRemaining > 0) {
+        // Beep based on task duration: every minute for ≤5min, every 5min for longer
+        const totalDuration = state.currentTimerDuration;
+        const isLongTask = totalDuration > 300; // More than 5 minutes
+        const beepInterval = isLongTask ? 300 : 60; // 5 min for long tasks, 1 min for short
+        
+        const timeIntoTask = totalDuration - state.timeRemaining;
+        if (timeIntoTask > 0 && timeIntoTask % beepInterval === 0) {
+          const now = Date.now();
+          const timeSinceLastBeep = (now - lastBeepTimeRef.current) / 1000;
+          
+          if (timeSinceLastBeep >= beepInterval - 1) { // -1 for timing tolerance
+            audioManager.playTickSound();
+            lastBeepTimeRef.current = now;
+          }
         }
       }
     }, 1000);
