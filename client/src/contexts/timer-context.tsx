@@ -206,23 +206,13 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // Simple beeping logic based on timeRemaining
+    // Simple beeping: every minute only when under 5 minutes
     beepIntervalRef.current = setInterval(() => {
       if (state.timeRemaining > 0) {
-        // Beep based on task duration: every minute for ≤5min, every 5min for longer
         const totalDuration = state.currentTimerDuration;
-        const isShortTask = totalDuration <= 300; // 5 minutes or less
-        
-        if (isShortTask) {
-          // Every minute for short tasks (when timeRemaining hits exact minute marks)
-          if (state.timeRemaining % 60 === 0) {
-            audioManager.playTickSound();
-          }
-        } else {
-          // Every 5 minutes for long tasks (when timeRemaining hits 5-minute marks)
-          if (state.timeRemaining % 300 === 0) {
-            audioManager.playTickSound();
-          }
+        // Only beep for tasks 5 minutes or less, every minute
+        if (totalDuration <= 300 && state.timeRemaining % 60 === 0) {
+          audioManager.playTickSound();
         }
       }
     }, 1000);
