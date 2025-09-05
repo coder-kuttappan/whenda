@@ -343,7 +343,7 @@ export function ActiveTimer({
           onClick={() => onRemoveTask && onRemoveTask(task.id)}
           variant="ghost"
           size="sm"
-          className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1"
+          className="text-gray-400 hover:text-gray-600 hover:bg-gray-50 p-1"
         >
           <X className="w-4 h-4" />
         </Button>
@@ -359,7 +359,7 @@ export function ActiveTimer({
             }}
             size="sm"
             variant="outline"
-            className="px-1.5 py-0.5 mr-4 bg-red-50 border-red-200 text-red-600 hover:bg-red-100 transition-colors rounded-full text-xs"
+            className="px-1.5 py-0.5 mr-4 bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100 transition-colors rounded-full text-xs"
           >
             <Minus className="w-2 h-2" />
             5

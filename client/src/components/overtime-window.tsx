@@ -126,10 +126,10 @@ export function OvertimeWindow({
 
         {/* Overtime Counter */}
         <div className="space-y-3">
-          <div className="text-5xl font-mono font-bold text-red-500">
+          <div className="text-5xl font-mono font-bold text-gray-800 dark:text-gray-200">
             +{formatTime(overtimeSeconds)}
           </div>
-          <p className="text-base text-red-600 font-medium">
+          <p className="text-base text-gray-600 dark:text-gray-400 font-medium">
             {isPaused ? "Overtime - PAUSED" : "Overtime Mode"}
           </p>
         </div>

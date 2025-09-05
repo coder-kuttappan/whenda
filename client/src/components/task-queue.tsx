@@ -194,7 +194,7 @@ function SortableTaskItem({
                   e.preventDefault();
                   onRemove(task.id);
                 }}
-                className="text-gray-400 hover:text-red-500 transition-colors p-1"
+                className="text-gray-400 hover:text-gray-600 transition-colors p-1"
               >
                 <X className="w-4 h-4" />
               </Button>
@@ -459,7 +459,7 @@ export function TaskQueue({ tasks, completedTasks, activeTaskEndTime, activeTask
                         onClearQueue();
                       }
                     }}
-                    className="flex items-center gap-1 px-2 py-1 h-7 text-xs text-red-600 hover:text-red-800"
+                    className="flex items-center gap-1 px-2 py-1 h-7 text-xs text-gray-600 hover:text-gray-800"
                   >
                     <X size={12} />
                     Clear

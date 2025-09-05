@@ -79,7 +79,7 @@ export function TaskLog({ tasks, onCopyLog, onClearLog }: TaskLogProps) {
                   onClearLog();
                 }
               }}
-              className="flex items-center gap-2 text-red-600 hover:text-red-800"
+              className="flex items-center gap-2 text-gray-600 hover:text-gray-800"
             >
               <X size={14} />
               Clear Log
