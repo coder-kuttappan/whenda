@@ -195,7 +195,7 @@ export default function Timer() {
             if (timer.state.overtimeStartTime) {
               // In overtime mode - no predictable end time
               return undefined;
-            } else if (timer.state.isRunning && timer.state.startTime) {
+            } else if (timer.state.isRunning && !timer.state.isPaused && timer.state.startTime) {
               // Running countdown - use start time + duration (static prediction)
               const endTime = new Date(timer.state.startTime + (timer.state.currentTimerDuration * 1000));
               return !isNaN(endTime.getTime()) ? endTime : undefined;

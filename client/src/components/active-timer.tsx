@@ -304,7 +304,7 @@ export function ActiveTimer({
                     if (timer.state.overtimeStartTime) {
                       // In overtime mode - don't show from/to times
                       return "Overtime Mode";
-                    } else if (timer.state.isRunning && timer.state.startTime) {
+                    } else if (timer.state.isRunning && !timer.state.isPaused && timer.state.startTime) {
                       // Running countdown - show start time → predicted end (static)
                       try {
                         if (!timer.state.startTime || !timer.state.currentTimerDuration || timer.state.currentTimerDuration <= 0) {
