@@ -98,13 +98,13 @@ export function ActiveTimer({
 
   // Update current time for dynamic displays
   useEffect(() => {
-    if (!timer.state.startTime) {
+    if (!timer.state.startTime || timer.state.isPaused) {
       const interval = setInterval(() => {
         setCurrentTime(new Date());
       }, 1000);
       return () => clearInterval(interval);
     }
-  }, [timer.state.startTime]);
+  }, [timer.state.startTime, timer.state.isPaused]);
 
   // Clean up on unmount and when task changes
   useEffect(() => {
