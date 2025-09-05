@@ -44,20 +44,14 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
   // Refs for intervals and callbacks
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
-  const beepIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const onCompleteRef = useRef<(() => void) | undefined>(undefined);
   const hasCompletedRef = useRef(false);
-  const lastBeepTimeRef = useRef(0);
 
   // Cleanup function
   const cleanup = useCallback(() => {
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
-    }
-    if (beepIntervalRef.current) {
-      clearInterval(beepIntervalRef.current);
-      beepIntervalRef.current = null;
     }
   }, []);
 
@@ -69,7 +63,6 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       isPaused: false,
       startTime: prev.startTime || Date.now(),
     }));
-    lastBeepTimeRef.current = Date.now();
   }, []);
 
   const pause = useCallback(() => {
@@ -129,9 +122,6 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       overtimeStartTime: null, // No overtime initially
     });
     hasCompletedRef.current = false;
-    if (autoStart) {
-      lastBeepTimeRef.current = Date.now();
-    }
   }, []);
 
   const updateTimeSpent = useCallback(() => {
@@ -196,34 +186,6 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     return cleanup;
   }, [state.isRunning, state.isPaused]);
 
-  // Beeping logic - stable intervals without timeRemaining dependency
-  useEffect(() => {
-    if (!state.isRunning || state.isPaused) {
-      if (beepIntervalRef.current) {
-        clearInterval(beepIntervalRef.current);
-        beepIntervalRef.current = null;
-      }
-      return;
-    }
-
-    // Simple beeping: every minute only when under 5 minutes
-    beepIntervalRef.current = setInterval(() => {
-      if (state.timeRemaining > 0) {
-        const totalDuration = state.currentTimerDuration;
-        // Only beep for tasks 5 minutes or less, every minute
-        if (totalDuration <= 300 && state.timeRemaining % 60 === 0) {
-          audioManager.playTickSound();
-        }
-      }
-    }, 1000);
-
-    return () => {
-      if (beepIntervalRef.current) {
-        clearInterval(beepIntervalRef.current);
-        beepIntervalRef.current = null;
-      }
-    };
-  }, [state.isRunning, state.isPaused]);
 
   const value: TimerContextValue = {
     state,
