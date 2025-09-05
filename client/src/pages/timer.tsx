@@ -263,19 +263,21 @@ export default function Timer() {
           />
         )}
 
-        {/* Auto-play toggle and feedback */}
-        <div className="fixed bottom-4 right-4 bg-white rounded-lg shadow-lg border border-gray-200 p-3 space-y-2">
-          <div>
-            <a 
-              href="https://coderkuttappan.notion.site/26265a5249b98016b8efd03c8c4e2177?v=26265a5249b98016b4a6000c1c648f77&source=copy_link"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-blue-600 hover:text-blue-800 underline"
-              data-testid="link-feedback"
-            >
-              💬 Feedback
-            </a>
-          </div>
+        {/* Feedback link */}
+        <div className="fixed bottom-20 right-4 bg-white rounded-lg shadow-lg border border-gray-200 p-2">
+          <a 
+            href="https://coderkuttappan.notion.site/26265a5249b98016b8efd03c8c4e2177?v=26265a5249b98016b4a6000c1c648f77&source=copy_link"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs text-blue-600 hover:text-blue-800 underline"
+            data-testid="link-feedback"
+          >
+            💬 Feedback
+          </a>
+        </div>
+
+        {/* Auto-play toggle */}
+        <div className="fixed bottom-4 right-4 bg-white rounded-lg shadow-lg border border-gray-200 p-3">
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
