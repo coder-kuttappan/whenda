@@ -11,6 +11,7 @@ interface TimerState {
   currentTimerDuration: number;
   totalTimeSpent: number;
   isBreakTask: boolean; // Track if current task is a break
+  overtimeStartTime: number | null; // When overtime mode began
 }
 
 // Timer context interface
@@ -24,6 +25,7 @@ interface TimerContextValue {
   initializeForTask: (task: Task, autoStart?: boolean) => void;
   updateTimeSpent: () => number;
   setOnComplete: (callback: (() => void) | undefined) => void;
+  getOvertimeDuration: () => number; // Get overtime duration in seconds
 }
 
 const TimerContext = createContext<TimerContextValue | undefined>(undefined);
@@ -37,6 +39,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     currentTimerDuration: 0,
     totalTimeSpent: 0,
     isBreakTask: false,
+    overtimeStartTime: null,
   });
 
   // Refs for intervals and callbacks
@@ -95,6 +98,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       isPaused: false,
       startTime: null,
       totalTimeSpent: 0, // Reset accumulated time to 0
+      overtimeStartTime: null, // Reset overtime tracking
     }));
     hasCompletedRef.current = false;
   }, []);
@@ -121,6 +125,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       currentTimerDuration: durationInSeconds,
       totalTimeSpent: 0, // Always start with 0 accumulated time
       isBreakTask: task.isBreak || false,
+      overtimeStartTime: null, // No overtime initially
     });
     hasCompletedRef.current = false;
     if (autoStart) {
@@ -137,6 +142,11 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     onCompleteRef.current = callback;
     hasCompletedRef.current = false;
   }, []);
+
+  const getOvertimeDuration = useCallback(() => {
+    if (!state.overtimeStartTime) return 0;
+    return Math.floor((Date.now() - state.overtimeStartTime) / 1000);
+  }, [state.overtimeStartTime]);
 
   // Main timer interval
   useEffect(() => {
@@ -164,6 +174,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
               timeRemaining: 0,
               isRunning: false,
               totalTimeSpent: newTimeSpent,
+              overtimeStartTime: Date.now(), // Mark when overtime begins
             };
           }
           return {
@@ -233,6 +244,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     initializeForTask,
     updateTimeSpent,
     setOnComplete,
+    getOvertimeDuration,
   };
 
   return (

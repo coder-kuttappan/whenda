@@ -239,10 +239,20 @@ export function ActiveTimer({
     }
   };
 
-  // Visual calculations - timer now only shows countdown
-  const displayTime = timer.state.timeRemaining > 0 ? 
-    formatTime(timer.state.timeRemaining) : 
-    "0:00";
+  // Visual calculations - show overtime duration when in overtime mode
+  const displayTime = (() => {
+    if (timer.state.timeRemaining > 0) {
+      // Normal countdown mode
+      return formatTime(timer.state.timeRemaining);
+    } else if (timer.state.overtimeStartTime) {
+      // Overtime mode - show elapsed overtime
+      const overtimeDuration = timer.getOvertimeDuration();
+      return `+${formatTime(overtimeDuration)}`;
+    } else {
+      // Timer at 0 but not in overtime yet
+      return "0:00";
+    }
+  })();
 
   const timeTextColor = 'text-gray-900';
   const timerColor = '#3B82F6';
@@ -252,9 +262,15 @@ export function ActiveTimer({
   let strokeDashoffset = circumference;
   
   if (timer.state.currentTimerDuration > 0) {
-    const currentTimeRemaining = Math.max(timer.state.timeRemaining, 0);
-    const progress = timer.state.currentTimerDuration > 0 ? (currentTimeRemaining / timer.state.currentTimerDuration) : 1;
-    strokeDashoffset = circumference * (1 - Math.min(progress, 1));
+    if (timer.state.overtimeStartTime) {
+      // In overtime mode - show full completion (0 offset = full circle)
+      strokeDashoffset = 0;
+    } else {
+      // Normal countdown mode
+      const currentTimeRemaining = Math.max(timer.state.timeRemaining, 0);
+      const progress = timer.state.currentTimerDuration > 0 ? (currentTimeRemaining / timer.state.currentTimerDuration) : 1;
+      strokeDashoffset = circumference * (1 - Math.min(progress, 1));
+    }
   }
 
   return (
