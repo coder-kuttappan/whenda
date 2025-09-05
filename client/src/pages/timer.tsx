@@ -94,7 +94,12 @@ export default function Timer() {
     setTimeout(() => setExtendAmount(0), 100);
   };
 
-  const handleOvertimeExtend = (minutes: number) => {
+  const handleOvertimeExtend = (minutes: number, totalTimeSpent: number) => {
+    // Log the accumulated time before extending
+    if (currentTask) {
+      logTimeSpent(currentTask.id, totalTimeSpent);
+    }
+    
     setExtendAmount(minutes);
     setShowOvertimeWindow(false);
     // Trigger auto-start when returning from overtime

@@ -110,6 +110,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         timeRemaining: newTimeRemaining,
         currentTimerDuration: prev.currentTimerDuration + (additionalMinutes * 60),
+        overtimeStartTime: null, // Clear overtime state - back to normal countdown
       };
     });
   }, []);

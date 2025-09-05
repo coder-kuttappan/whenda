@@ -8,7 +8,7 @@ interface OvertimeWindowProps {
   task: Task;
   plannedDuration: number; // in seconds - original planned duration for display
   accumulatedTimeSpent: number; // in seconds - accumulated time spent during countdown
-  onExtend: (minutes: number) => void;
+  onExtend: (minutes: number, totalTimeSpent: number) => void;
   onComplete: (totalTimeSpent: number) => void;
   onPause: () => void;
   isVisible: boolean;
@@ -77,7 +77,7 @@ export function OvertimeWindow({
   const handlePause = () => {
     setIsPaused(true);
     cleanup();
-    onPause();
+    // Don't call onPause() - handle pause internally within overtime window
   };
 
   const handleResume = () => {
@@ -86,7 +86,9 @@ export function OvertimeWindow({
   };
 
   const handleExtend = (minutes: number) => {
-    onExtend(minutes);
+    // Calculate total time spent (countdown + overtime) before extending
+    const totalTimeSpent = (accumulatedTimeSpent + overtimeSeconds) / 60; // Convert to minutes
+    onExtend(minutes, totalTimeSpent);
     // Don't cleanup here - parent will handle transition back to main timer
   };
 
@@ -129,7 +131,7 @@ export function OvertimeWindow({
             +{formatTime(overtimeSeconds)}
           </div>
           <p className="text-base text-red-600 font-medium">
-            Overtime Mode
+            {isPaused ? "Overtime - PAUSED" : "Overtime Mode"}
           </p>
         </div>
 
