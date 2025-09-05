@@ -266,7 +266,7 @@ export default function Timer() {
         {/* Feedback link */}
         <div className="fixed bottom-20 right-4 bg-white rounded-lg shadow-lg border border-gray-200 p-2">
           <a 
-            href="https://coderkuttappan.notion.site/26265a5249b98016b8efd03c8c4e2177?v=26265a5249b98016b4a6000c1c648f77&source=copy_link"
+            href="https://coderkuttappan.notion.site/26265a5249b98046afeaf3a89952a24d?pvs=105"
             target="_blank"
             rel="noopener noreferrer"
             className="text-xs text-blue-600 hover:text-blue-800 underline"
