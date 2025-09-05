@@ -12,8 +12,9 @@ interface TimerState {
   totalTimeSpent: number;
   isBreakTask: boolean; // Track if current task is a break
   overtimeStartTime: number | null; // When overtime mode began
-  accumulatedTime: number; // Total time accumulated across all sessions
-  sessionStartTime: number | null; // When current session started
+  timerStartTime: number | null; // When timer first started (for total elapsed calculation)
+  totalPauseTime: number; // Total time spent paused (in seconds)
+  pauseStartTime: number | null; // When current pause started
 }
 
 // Timer context interface
@@ -42,8 +43,9 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     totalTimeSpent: 0,
     isBreakTask: false,
     overtimeStartTime: null,
-    accumulatedTime: 0,
-    sessionStartTime: null,
+    timerStartTime: null,
+    totalPauseTime: 0,
+    pauseStartTime: null,
   });
 
   // Refs for intervals and callbacks
@@ -66,34 +68,34 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       isRunning: true,
       isPaused: false,
       startTime: prev.startTime || Date.now(),
-      sessionStartTime: Date.now(), // Start new session
+      timerStartTime: prev.timerStartTime || Date.now(), // Track when timer first started
     }));
   }, []);
 
   const pause = useCallback(() => {
-    setState(prev => {
-      // Add current session time to accumulator when pausing
-      const sessionTime = prev.sessionStartTime ? 
-        (Date.now() - prev.sessionStartTime) / 1000 : 0;
-      
-      return {
-        ...prev,
-        isRunning: false,
-        isPaused: true,
-        accumulatedTime: prev.accumulatedTime + sessionTime,
-        sessionStartTime: null, // Clear session during pause
-      };
-    });
+    setState(prev => ({
+      ...prev,
+      isRunning: false,
+      isPaused: true,
+      pauseStartTime: Date.now(), // Track when pause started
+    }));
     cleanup();
   }, []);
 
   const resume = useCallback(() => {
-    setState(prev => ({
-      ...prev,
-      isRunning: true,
-      isPaused: false,
-      sessionStartTime: Date.now(), // Start new session
-    }));
+    setState(prev => {
+      // Add pause duration to total pause time
+      const pauseDuration = prev.pauseStartTime ? 
+        (Date.now() - prev.pauseStartTime) / 1000 : 0;
+      
+      return {
+        ...prev,
+        isRunning: true,
+        isPaused: false,
+        totalPauseTime: prev.totalPauseTime + pauseDuration,
+        pauseStartTime: null, // Clear pause tracking
+      };
+    });
   }, []);
 
   const reset = useCallback((newDuration?: number) => {
@@ -106,8 +108,9 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       startTime: null,
       totalTimeSpent: 0, // Reset accumulated time to 0
       overtimeStartTime: null, // Reset overtime tracking
-      accumulatedTime: 0, // Reset session accumulator
-      sessionStartTime: null, // Clear session start
+      timerStartTime: null, // Reset timer start tracking
+      totalPauseTime: 0, // Reset pause tracking
+      pauseStartTime: null, // Clear pause start
     }));
     hasCompletedRef.current = false;
   }, []);
@@ -136,25 +139,31 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       totalTimeSpent: 0, // Always start with 0 accumulated time
       isBreakTask: task.isBreak || false,
       overtimeStartTime: null, // No overtime initially
-      accumulatedTime: 0, // Start fresh
-      sessionStartTime: autoStart ? Date.now() : null, // Track session start
+      timerStartTime: autoStart ? Date.now() : null, // Track when timer starts
+      totalPauseTime: 0, // Start with no pause time
+      pauseStartTime: null, // No pause initially
     });
     hasCompletedRef.current = false;
   }, []);
 
   const updateTimeSpent = useCallback(() => {
-    // Calculate total running time (accumulated + current session)
-    let totalTime = state.accumulatedTime;
+    // Calculate total running time = elapsed time - pause time
+    if (!state.timerStartTime) return 0;
     
-    // Add current session time if timer is running
-    if (state.sessionStartTime) {
-      const currentSessionTime = (Date.now() - state.sessionStartTime) / 1000;
-      totalTime += currentSessionTime;
+    const elapsedTime = (Date.now() - state.timerStartTime) / 1000;
+    let pauseTime = state.totalPauseTime;
+    
+    // Add current pause duration if currently paused
+    if (state.pauseStartTime) {
+      const currentPauseDuration = (Date.now() - state.pauseStartTime) / 1000;
+      pauseTime += currentPauseDuration;
     }
     
+    const runningTime = elapsedTime - pauseTime;
+    
     // Return time in minutes, rounded to 2 decimal places
-    return Math.round((totalTime / 60) * 100) / 100;
-  }, [state.accumulatedTime, state.sessionStartTime]);
+    return Math.round((runningTime / 60) * 100) / 100;
+  }, [state.timerStartTime, state.totalPauseTime, state.pauseStartTime]);
 
   const setOnComplete = useCallback((callback: (() => void) | undefined) => {
     onCompleteRef.current = callback;
@@ -184,17 +193,11 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
               hasCompletedRef.current = true;
               setTimeout(onCompleteRef.current, 0);
             }
-            // Add current session to accumulator when timer completes
-            const sessionTime = prev.sessionStartTime ? 
-              (Date.now() - prev.sessionStartTime) / 1000 : 0;
-            
             return {
               ...prev,
               timeRemaining: 0,
               isRunning: true, // Keep running for overtime tracking
               overtimeStartTime: Date.now(), // Mark when overtime begins
-              accumulatedTime: prev.accumulatedTime + sessionTime,
-              sessionStartTime: Date.now(), // Continue session into overtime
             };
           }
           return {
