@@ -193,11 +193,16 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
               hasCompletedRef.current = true;
               setTimeout(onCompleteRef.current, 0);
             }
+            // Calculate running time up to this point for overtime window
+            const elapsedTime = prev.timerStartTime ? (Date.now() - prev.timerStartTime) / 1000 : 0;
+            const runningTime = elapsedTime - prev.totalPauseTime;
+            
             return {
               ...prev,
               timeRemaining: 0,
               isRunning: true, // Keep running for overtime tracking
               overtimeStartTime: Date.now(), // Mark when overtime begins
+              totalTimeSpent: runningTime, // Save accumulated time for overtime window
             };
           }
           return {
