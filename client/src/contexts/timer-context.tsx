@@ -152,9 +152,15 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       totalTime += currentSessionTime;
     }
     
+    // Add overtime duration if in overtime mode
+    if (state.overtimeStartTime) {
+      const overtimeDuration = Math.floor((Date.now() - state.overtimeStartTime) / 1000);
+      totalTime += overtimeDuration;
+    }
+    
     // Return time in minutes, rounded to 2 decimal places
     return Math.round((totalTime / 60) * 100) / 100;
-  }, [state.accumulatedTime, state.sessionStartTime]);
+  }, [state.accumulatedTime, state.sessionStartTime, state.overtimeStartTime]);
 
   const setOnComplete = useCallback((callback: (() => void) | undefined) => {
     onCompleteRef.current = callback;

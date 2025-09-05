@@ -144,11 +144,6 @@ export function TaskLog({ tasks, onCopyLog, onClearLog }: TaskLogProps) {
                             <Clock className="w-3 h-3" />
                             Actual: {formatTimeSpent(task.timeSpent)}
                           </div>
-                          {startTime && endTime && (
-                            <div>
-                              {format(startTime, 'h:mm a')} → {format(endTime, 'h:mm a')}
-                            </div>
-                          )}
                         </div>
                         {task.skippedCount > 0 && (
                           <div className="mt-1">
