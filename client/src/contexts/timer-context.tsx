@@ -81,7 +81,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         isRunning: false,
         isPaused: true,
         accumulatedTime: prev.accumulatedTime + sessionTime,
-        sessionStartTime: null, // Clear session
+        sessionStartTime: null, // Clear session during pause
       };
     });
     cleanup();
@@ -143,7 +143,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const updateTimeSpent = useCallback(() => {
-    // Calculate total time using session-based accumulation
+    // Calculate total running time (accumulated + current session)
     let totalTime = state.accumulatedTime;
     
     // Add current session time if timer is running
@@ -152,15 +152,9 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       totalTime += currentSessionTime;
     }
     
-    // Add overtime duration if in overtime mode
-    if (state.overtimeStartTime) {
-      const overtimeDuration = Math.floor((Date.now() - state.overtimeStartTime) / 1000);
-      totalTime += overtimeDuration;
-    }
-    
     // Return time in minutes, rounded to 2 decimal places
     return Math.round((totalTime / 60) * 100) / 100;
-  }, [state.accumulatedTime, state.sessionStartTime, state.overtimeStartTime]);
+  }, [state.accumulatedTime, state.sessionStartTime]);
 
   const setOnComplete = useCallback((callback: (() => void) | undefined) => {
     onCompleteRef.current = callback;
@@ -197,10 +191,10 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
             return {
               ...prev,
               timeRemaining: 0,
-              isRunning: false,
+              isRunning: true, // Keep running for overtime tracking
               overtimeStartTime: Date.now(), // Mark when overtime begins
               accumulatedTime: prev.accumulatedTime + sessionTime,
-              sessionStartTime: null, // Clear session since timer stopped
+              sessionStartTime: Date.now(), // Continue session into overtime
             };
           }
           return {
