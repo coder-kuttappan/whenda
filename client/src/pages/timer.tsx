@@ -191,10 +191,20 @@ export default function Timer() {
           activeTaskEndTime={(() => {
             if (!currentTask) return undefined;
             
-            // Always use current time + remaining time for live updates
-            const now = new Date();
-            const endTime = new Date(now.getTime() + (timer.state.timeRemaining * 1000));
-            return !isNaN(endTime.getTime()) ? endTime : undefined;
+            // Different logic based on timer state
+            if (timer.state.overtimeStartTime) {
+              // In overtime mode - no predictable end time
+              return undefined;
+            } else if (timer.state.isRunning && timer.state.startTime) {
+              // Running countdown - use start time + duration (static prediction)
+              const endTime = new Date(timer.state.startTime + (timer.state.currentTimerDuration * 1000));
+              return !isNaN(endTime.getTime()) ? endTime : undefined;
+            } else {
+              // Paused or not started - use current time + remaining (live updating)
+              const now = new Date();
+              const endTime = new Date(now.getTime() + (timer.state.timeRemaining * 1000));
+              return !isNaN(endTime.getTime()) ? endTime : undefined;
+            }
           })()}
           activeTaskRemainingMinutes={(() => {
             if (!currentTask) return undefined;

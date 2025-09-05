@@ -220,9 +220,10 @@ function calculateTotalRemainingTime(tasks: Task[], activeTaskRemainingMinutes?:
 
 function calculateQueueEndTime(tasks: Task[], activeTaskEndTime?: Date): Date | null {
   if (tasks.length === 0) return null;
+  if (!activeTaskEndTime) return null; // In overtime mode - no predictable queue end time
   
-  // Start from active task end time if available, otherwise current time
-  const startTime = activeTaskEndTime || new Date();
+  // Normal mode - calculate queue end time
+  const startTime = activeTaskEndTime;
   
   // Add up all task durations
   const totalMinutes = calculateTotalListTime(tasks);
@@ -232,8 +233,18 @@ function calculateQueueEndTime(tasks: Task[], activeTaskEndTime?: Date): Date | 
 }
 
 function calculateTaskStartEndTimes(tasks: Task[], activeTaskEndTime?: Date) {
-  // Start chaining from active task's end time, or current time if no active task
-  let currentTime = activeTaskEndTime || new Date();
+  if (!activeTaskEndTime) {
+    // In overtime mode - don't show cascading times
+    return tasks.map((task, index) => ({
+      ...task,
+      isFirst: index === 0,
+      isLast: index === tasks.length - 1
+      // No startTime/endTime properties = no cascading display
+    }));
+  }
+  
+  // Normal mode - show cascading times
+  let currentTime = activeTaskEndTime;
   
   return tasks.map((task, index) => {
     const startTime = new Date(currentTime);

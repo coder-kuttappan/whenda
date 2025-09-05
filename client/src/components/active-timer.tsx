@@ -299,9 +299,13 @@ export function ActiveTimer({
               </h2>
               {!isBreakTask && (
                 <div className="text-xs text-gray-500 mt-1">
-                  {timer.state.startTime ? (
-                    // Has been started: show actual start time → estimated end time
-                    (() => {
+                  {(() => {
+                    // Different logic based on timer state
+                    if (timer.state.overtimeStartTime) {
+                      // In overtime mode - don't show from/to times
+                      return "Overtime Mode";
+                    } else if (timer.state.isRunning && timer.state.startTime) {
+                      // Running countdown - show start time → predicted end (static)
                       try {
                         if (!timer.state.startTime || !timer.state.currentTimerDuration || timer.state.currentTimerDuration <= 0) {
                           return safeFormatTime(timer.state.startTime);
@@ -314,10 +318,8 @@ export function ActiveTimer({
                       } catch (e) {
                         return safeFormatTime(timer.state.startTime);
                       }
-                    })()
-                  ) : (
-                    // Never started: show current time → current time + remaining duration
-                    (() => {
+                    } else {
+                      // Paused or not started - show current time → current + remaining (live)
                       try {
                         if (!currentTime || !timer.state.timeRemaining || timer.state.timeRemaining <= 0) {
                           return safeFormatTime(currentTime.getTime());
@@ -330,8 +332,8 @@ export function ActiveTimer({
                       } catch (e) {
                         return safeFormatTime(currentTime.getTime());
                       }
-                    })()
-                  )}
+                    }
+                  })()}
                 </div>
               )}
             </div>

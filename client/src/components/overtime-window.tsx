@@ -59,18 +59,17 @@ export function OvertimeWindow({
   };
 
   const startOvertimeTimer = () => {
-    // Count up every second
+    // Clean up any existing intervals first
+    cleanup();
+    
+    // Count up every second - only create when not paused
     intervalRef.current = setInterval(() => {
-      if (!isPaused) {
-        setOvertimeSeconds(prev => prev + 1);
-      }
+      setOvertimeSeconds(prev => prev + 1);
     }, 1000);
 
-    // Urgent beeping every second during overtime
+    // Urgent beeping every second during overtime - only create when not paused
     beepIntervalRef.current = setInterval(() => {
-      if (!isPaused) {
-        audioManager.playTickSound();
-      }
+      audioManager.playTickSound();
     }, 1000);
   };
 
