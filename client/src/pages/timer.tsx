@@ -214,7 +214,7 @@ export default function Timer() {
           onRemoveTask={removeTask}
           onUpdateTask={updateTask}
           onReorderTasks={reorderTasks}
-          onMoveToActive={moveTaskToActive}
+          onMoveToActive={(taskId) => moveTaskToActive(taskId, timer.state.timeRemaining)}
           onCopyQueue={copyQueueAsMarkdown}
           onCopyLog={copyCompletedTasksAsMarkdown}
           onClearQueue={clearAllTasks}

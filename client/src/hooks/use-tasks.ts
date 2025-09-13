@@ -79,14 +79,11 @@ export function useTasks() {
   };
 
   const doneTask = (taskId: string, timeSpent: number) => {
-    setTasks(prev => prev.map(task => 
-      task.id === taskId ? { 
-        ...task, 
-        completed: true,
-        completedAt: new Date(),
-        timeSpent: Number(timeSpent.toFixed(2)) // Keep 2 decimal places instead of rounding to integer
-      } : task
-    ));
+    // Use immediate logging approach via helper function
+    logWorkSession(taskId, timeSpent, 'completed');
+    
+    // Remove original task from active list
+    setTasks(prev => prev.filter(t => t.id !== taskId));
   };
 
   const logTimeSpent = (taskId: string, timeSpent: number) => {
@@ -96,6 +93,31 @@ export function useTasks() {
         timeSpent: Number(timeSpent.toFixed(2))
       } : task
     ));
+  };
+
+  // New function: Immediately create a work session log entry
+  const logWorkSession = (taskId: string, timeSpent: number, status: 'completed' | 'skipped' | 'paused' | 'switched') => {
+    if (timeSpent <= 0) return; // Don't log sessions with no time
+    
+    const originalTask = tasks.find(task => task.id === taskId);
+    if (!originalTask) return;
+    
+    // Create a new log entry for this work session
+    const sessionLog: Task = {
+      ...originalTask,
+      id: nanoid(), // New unique ID for the log entry
+      completed: true, // Mark as completed (it's a log entry)
+      completedAt: new Date(),
+      timeSpent: Number(timeSpent.toFixed(2)),
+      title: `${originalTask.title}${status === 'completed' ? '' : ` (${status})`}`, // Add status indicator
+    };
+    
+    // Add to the beginning of completed tasks
+    setTasks(prev => {
+      const activeTasks = prev.filter(task => !task.completed);
+      const completedTasks = prev.filter(task => task.completed);
+      return [...activeTasks, sessionLog, ...completedTasks];
+    });
   };
 
   const updateTask = (taskId: string, updates: Partial<InsertTask>) => {
@@ -136,13 +158,20 @@ export function useTasks() {
       if (activeTasks.length === 0) return prev;
       
       const currentTask = activeTasks[0];
+      
+      // Log this work session immediately if there was time spent
+      if (timeSpent && timeSpent > 0) {
+        logWorkSession(currentTask.id, timeSpent, 'skipped');
+      }
+      
+      // Update current task skip count and move to end
       const updatedTask = { 
         ...currentTask, 
         skippedCount: currentTask.skippedCount + 1,
-        timeSpent: timeSpent ? Math.round(timeSpent) : currentTask.timeSpent
+        timeSpent: 0 // Reset time spent for fresh start
       };
       
-      // Move to end and update skip count
+      // Move to end
       const otherTasks = prev.filter(task => task.id !== currentTask.id);
       return [...otherTasks, updatedTask];
     });
@@ -211,15 +240,27 @@ export function useTasks() {
         return prev;
       }
       
+      // If there's time spent on current task, log it as "switched"
+      if (currentTask && currentTimeRemaining !== undefined) {
+        const originalDuration = currentTask.duration * 60; // Convert to seconds
+        const timeSpent = (originalDuration - currentTimeRemaining) / 60; // Convert back to minutes
+        
+        if (timeSpent > 0) {
+          // Use the helper function for consistency
+          logWorkSession(currentTask.id, timeSpent, 'switched');
+        }
+      }
+      
       // Remove the task to move from its current position
       const withoutMovedTask = prev.filter(task => task.id !== taskId);
       
-      // If there's a current task, increment its skip count and add it to front of queue
+      // If there's a current task, increment its skip count and reset its time
       let updatedCurrentTask = null;
       if (currentTask) {
         updatedCurrentTask = {
           ...currentTask,
-          skippedCount: currentTask.skippedCount + 1
+          skippedCount: currentTask.skippedCount + 1,
+          timeSpent: 0 // Reset time spent for fresh start
         };
       }
       
@@ -229,8 +270,14 @@ export function useTasks() {
         !task.completed && task.id !== currentTask?.id
       );
       
-      // Put the moved task first, then current task (if any), then other active tasks
-      const result = [taskToMove];
+      // Reset moved task's time spent for fresh start
+      const resetTaskToMove = {
+        ...taskToMove,
+        timeSpent: 0
+      };
+      
+      // Build result array
+      const result = [resetTaskToMove];
       if (updatedCurrentTask) {
         result.push(updatedCurrentTask);
       }
@@ -299,6 +346,7 @@ export function useTasks() {
     completeTask,
     doneTask,
     logTimeSpent,
+    logWorkSession,
     reorderTasks,
     skipCurrentTask,
     moveTaskToActive,
