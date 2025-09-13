@@ -113,15 +113,9 @@ export function ActiveTimer({
     };
   }, [task?.id]);
 
-  if (!task) {
-    return (
-      <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-8 text-center">
-        <p className="text-gray-500">No active task. Add a task to get started!</p>
-      </div>
-    );
-  }
+  // Handle null task state throughout the component instead of early return
 
-  const isBreakTask = task.isBreak || false;
+  const isBreakTask = task?.isBreak || false;
 
   // Helper functions for time calculations with safe validation
   const safeFormatTime = (timestamp: number | null, fallback = "N/A"): string => {
@@ -158,6 +152,7 @@ export function ActiveTimer({
   };
 
   const handleReset = () => {
+    if (!task) return;
     const timeSpent = timer.updateTimeSpent();
     if (onLogTimeSpent && timer.state.startTime) {
       onLogTimeSpent(task.id, timeSpent);
@@ -167,6 +162,7 @@ export function ActiveTimer({
   };
 
   const handleSkip = () => {
+    if (!task) return;
     const timeSpent = timer.updateTimeSpent();
     if (onLogTimeSpent && timer.state.startTime) {
       onLogTimeSpent(task.id, timeSpent);
@@ -175,6 +171,7 @@ export function ActiveTimer({
   };
 
   const handleDoneClick = () => {
+    if (!task) return;
     const timeSpent = timer.updateTimeSpent();
     if (onLogTimeSpent) {
       onLogTimeSpent(task.id, timeSpent);
@@ -199,6 +196,7 @@ export function ActiveTimer({
   };
 
   const handleEditSubmit = () => {
+    if (!task) return;
     const newDuration = parseFloat(editValue);
     if (!isNaN(newDuration) && newDuration > 0) {
       if (onUpdateTaskTitle) {
@@ -220,11 +218,13 @@ export function ActiveTimer({
 
   // Title editing
   const handleTitleClick = () => {
+    if (!task) return;
     setIsEditingTitle(true);
     setTitleValue(task.title);
   };
 
   const handleTitleSubmit = () => {
+    if (!task) return;
     if (onUpdateTaskTitle && titleValue.trim() !== task.title) {
       onUpdateTaskTitle(task.id, titleValue.trim());
     }
@@ -241,6 +241,10 @@ export function ActiveTimer({
 
   // Visual calculations - show overtime duration when in overtime mode
   const displayTime = (() => {
+    if (!task) {
+      // No task - show placeholder
+      return "--:--";
+    }
     if (timer.state.timeRemaining > 0) {
       // Normal countdown mode
       return formatTime(timer.state.timeRemaining);
@@ -261,7 +265,10 @@ export function ActiveTimer({
   const circumference = 2 * Math.PI * 85;
   let strokeDashoffset = circumference;
   
-  if (timer.state.currentTimerDuration > 0) {
+  if (!task) {
+    // No task - show full blue circle (0 offset = full circle)
+    strokeDashoffset = 0;
+  } else if (timer.state.currentTimerDuration > 0) {
     if (timer.state.overtimeStartTime) {
       // In overtime mode - show full completion (0 offset = full circle)
       strokeDashoffset = 0;
@@ -278,7 +285,17 @@ export function ActiveTimer({
       {/* Task Title with Delete Button and Time Range */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex-1">
-          {isEditingTitle ? (
+          {!task ? (
+            // No task - show placeholder
+            <div>
+              <h2 className="text-xl font-semibold text-gray-400">
+                No active task
+              </h2>
+              <div className="text-xs text-gray-400 mt-1">
+                Add a task to get started!
+              </div>
+            </div>
+          ) : isEditingTitle ? (
             <input
               ref={titleInputRef}
               type="text"
@@ -339,31 +356,37 @@ export function ActiveTimer({
             </div>
           )}
         </div>
-        <Button
-          onClick={() => onRemoveTask && onRemoveTask(task.id)}
-          variant="ghost"
-          size="sm"
-          className="text-gray-400 hover:text-gray-600 hover:bg-gray-50 p-1"
-        >
-          <X className="w-4 h-4" />
-        </Button>
+        {task && (
+          <Button
+            onClick={() => onRemoveTask && onRemoveTask(task.id)}
+            variant="ghost"
+            size="sm"
+            className="text-gray-400 hover:text-gray-600 hover:bg-gray-50 p-1"
+            data-testid="button-remove-task"
+          >
+            <X className="w-4 h-4" />
+          </Button>
+        )}
       </div>
 
       <div className="text-center">
         {/* Circular Timer with side buttons */}
         <div className="relative flex items-center justify-center mb-6">
-          {/* -5 button on left */}
-          <Button
-            onClick={() => {
-              timer.extend(-5);
-            }}
-            size="sm"
-            variant="outline"
-            className="px-1.5 py-0.5 mr-4 bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100 transition-colors rounded-full text-xs"
-          >
-            <Minus className="w-2 h-2" />
-            5
-          </Button>
+          {/* -5 button on left - only show when task exists */}
+          {task && (
+            <Button
+              onClick={() => {
+                timer.extend(-5);
+              }}
+              size="sm"
+              variant="outline"
+              className="px-1.5 py-0.5 mr-4 bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100 transition-colors rounded-full text-xs"
+              data-testid="button-extend-minus-5"
+            >
+              <Minus className="w-2 h-2" />
+              5
+            </Button>
+          )}
 
           {/* Timer circle */}
           <div className="relative inline-block">
@@ -413,15 +436,16 @@ export function ActiveTimer({
                   </div>
                 )}
                 <div className="text-sm text-gray-500 mt-1">
-                  {isEditing ? 'minutes' : (isBreakTask ? 'break time' : 'remaining')}
+                  {!task ? 'ready' : isEditing ? 'minutes' : (isBreakTask ? 'break time' : 'remaining')}
                 </div>
-                {/* Show play button in center when needed */}
-                {!isEditing && (shouldShowPlayButton || timer.state.isPaused || !timer.state.isRunning) && (
+                {/* Show play button in center when needed - only if task exists */}
+                {!isEditing && task && (shouldShowPlayButton || timer.state.isPaused || !timer.state.isRunning) && (
                   <div className="mt-2">
                     <Button
                       onClick={handleTimerStart}
                       size="sm"
                       className="w-8 h-8 p-0 bg-green-600 text-white rounded-full hover:bg-green-700 transition-colors"
+                      data-testid="button-play-timer"
                     >
                       <Play className="w-3 h-3" />
                     </Button>
@@ -431,82 +455,93 @@ export function ActiveTimer({
             </div>
           </div>
 
-          {/* +5 button on right */}
-          <Button
-            onClick={() => {
-              timer.extend(5);
-            }}
-            size="sm"
-            variant="outline"
-            className="px-1.5 py-0.5 ml-4 bg-green-50 border-green-200 text-green-600 hover:bg-green-100 transition-colors rounded-full text-xs"
-          >
-            <Plus className="w-2 h-2" />
-            5
-          </Button>
-        </div>
-
-        {/* Control Buttons - different for break tasks */}
-        <div className="flex justify-center gap-2 max-w-xs mx-auto">
-          {isBreakTask ? (
-            // Break task controls - only end break
+          {/* +5 button on right - only show when task exists */}
+          {task && (
             <Button
-              onClick={() => onSkipTask()}
-              className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+              onClick={() => {
+                timer.extend(5);
+              }}
+              size="sm"
+              variant="outline"
+              className="px-1.5 py-0.5 ml-4 bg-green-50 border-green-200 text-green-600 hover:bg-green-100 transition-colors rounded-full text-xs"
+              data-testid="button-extend-plus-5"
             >
-              <SkipForward className="w-4 h-4 mr-2" />
-              End Break
+              <Plus className="w-2 h-2" />
+              5
             </Button>
-          ) : (
-            // Regular task controls
-            <>
-              {(shouldShowPlayButton || timer.state.isPaused || !timer.state.isRunning) ? (
-                <Button
-                  onClick={handleTimerStart}
-                  size="sm"
-                  className="px-3 py-1.5 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-xs"
-                >
-                  <Play className="w-3 h-3 mr-1" />
-                  Play
-                </Button>
-              ) : (
-                <Button
-                  onClick={handleTimerPause}
-                  size="sm"
-                  className="px-3 py-1.5 bg-secondary text-white rounded-md hover:bg-blue-700 transition-colors text-xs"
-                >
-                  <Pause className="w-3 h-3 mr-1" />
-                  Pause
-                </Button>
-              )}
-              <Button
-                onClick={handleReset}
-                variant="secondary"
-                size="sm"
-                className="px-3 py-1.5 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors text-xs"
-              >
-                <RotateCcw className="w-3 h-3 mr-1" />
-                Reset
-              </Button>
-              <Button
-                onClick={handleDoneClick}
-                size="sm"
-                className="px-3 py-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-xs"
-              >
-                <Check className="w-3 h-3 mr-1" />
-                Done
-              </Button>
-            </>
           )}
         </div>
 
-        {/* Small Later Button - less prominent */}
-        {!isBreakTask && (
+        {/* Control Buttons - only show when task exists */}
+        {task && (
+          <div className="flex justify-center gap-2 max-w-xs mx-auto">
+            {isBreakTask ? (
+              // Break task controls - only end break
+              <Button
+                onClick={() => onSkipTask()}
+                className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                data-testid="button-end-break"
+              >
+                <SkipForward className="w-4 h-4 mr-2" />
+                End Break
+              </Button>
+            ) : (
+              // Regular task controls
+              <>
+                {(shouldShowPlayButton || timer.state.isPaused || !timer.state.isRunning) ? (
+                  <Button
+                    onClick={handleTimerStart}
+                    size="sm"
+                    className="px-3 py-1.5 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-xs"
+                    data-testid="button-play"
+                  >
+                    <Play className="w-3 h-3 mr-1" />
+                    Play
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={handleTimerPause}
+                    size="sm"
+                    className="px-3 py-1.5 bg-secondary text-white rounded-md hover:bg-blue-700 transition-colors text-xs"
+                    data-testid="button-pause"
+                  >
+                    <Pause className="w-3 h-3 mr-1" />
+                    Pause
+                  </Button>
+                )}
+                <Button
+                  onClick={handleReset}
+                  variant="secondary"
+                  size="sm"
+                  className="px-3 py-1.5 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors text-xs"
+                  data-testid="button-reset"
+                >
+                  <RotateCcw className="w-3 h-3 mr-1" />
+                  Reset
+                </Button>
+                <Button
+                  onClick={handleDoneClick}
+                  size="sm"
+                  className="px-3 py-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-xs"
+                  data-testid="button-done"
+                >
+                  <Check className="w-3 h-3 mr-1" />
+                  Done
+                </Button>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Small Later Button - less prominent - only show for non-break tasks */}
+        {task && !isBreakTask && (
           <div className="flex justify-center mt-2">
             <Button
               onClick={handleSkip}
               variant="ghost"
               size="sm"
               className="px-2 py-1 text-xs text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+              data-testid="button-skip"
             >
               Skip for Later
             </Button>
