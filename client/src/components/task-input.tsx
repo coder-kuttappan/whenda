@@ -60,7 +60,7 @@ export function TaskInput({ onAddTask }: TaskInputProps) {
           <Plus className="w-5 h-5" />
         </Button>
       </div>
-      <div className="mt-3 text-sm text-gray-500">
+      <div className="mt-3 text-xs text-gray-500">
         Add time at the end: "45m", "45 min", or "45 minutes"
       </div>
     </div>
