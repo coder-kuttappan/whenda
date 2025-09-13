@@ -125,6 +125,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         overtimeStartTime: null, // Clear overtime state - back to normal countdown
       };
     });
+    hasCompletedRef.current = false; // Reset completion flag to allow future overtime triggers
   }, []);
 
   const initializeForTask = useCallback((task: Task, autoStart = false) => {
