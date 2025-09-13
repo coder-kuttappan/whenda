@@ -372,21 +372,24 @@ export function ActiveTimer({
       <div className="text-center">
         {/* Circular Timer with side buttons */}
         <div className="relative flex items-center justify-center mb-6">
-          {/* -5 button on left - only show when task exists */}
-          {task && (
-            <Button
-              onClick={() => {
-                timer.extend(-5);
-              }}
-              size="sm"
-              variant="outline"
-              className="px-1.5 py-0.5 mr-4 bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100 transition-colors rounded-full text-xs"
-              data-testid="button-extend-minus-5"
-            >
-              <Minus className="w-2 h-2" />
-              5
-            </Button>
-          )}
+          {/* -5 button on left - show always but disabled when no task */}
+          <Button
+            onClick={() => {
+              if (task) timer.extend(-5);
+            }}
+            size="sm"
+            variant="outline"
+            disabled={!task}
+            className={`px-1.5 py-0.5 mr-4 rounded-full text-xs transition-colors ${
+              task 
+                ? "bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100" 
+                : "bg-gray-100 border-gray-100 text-gray-300 cursor-not-allowed"
+            }`}
+            data-testid="button-extend-minus-5"
+          >
+            <Minus className="w-2 h-2" />
+            5
+          </Button>
 
           {/* Timer circle */}
           <div className="relative inline-block">
@@ -455,98 +458,122 @@ export function ActiveTimer({
             </div>
           </div>
 
-          {/* +5 button on right - only show when task exists */}
-          {task && (
+          {/* +5 button on right - show always but disabled when no task */}
+          <Button
+            onClick={() => {
+              if (task) timer.extend(5);
+            }}
+            size="sm"
+            variant="outline"
+            disabled={!task}
+            className={`px-1.5 py-0.5 ml-4 rounded-full text-xs transition-colors ${
+              task
+                ? "bg-green-50 border-green-200 text-green-600 hover:bg-green-100"
+                : "bg-gray-100 border-gray-100 text-gray-300 cursor-not-allowed"
+            }`}
+            data-testid="button-extend-plus-5"
+          >
+            <Plus className="w-2 h-2" />
+            5
+          </Button>
+        </div>
+
+        {/* Control Buttons - show always but disabled when no task */}
+        <div className="flex justify-center gap-2 max-w-xs mx-auto">
+          {task && isBreakTask ? (
+            // Break task controls - only end break
             <Button
-              onClick={() => {
-                timer.extend(5);
-              }}
-              size="sm"
-              variant="outline"
-              className="px-1.5 py-0.5 ml-4 bg-green-50 border-green-200 text-green-600 hover:bg-green-100 transition-colors rounded-full text-xs"
-              data-testid="button-extend-plus-5"
+              onClick={() => onSkipTask()}
+              className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+              data-testid="button-end-break"
             >
-              <Plus className="w-2 h-2" />
-              5
+              <SkipForward className="w-4 h-4 mr-2" />
+              End Break
             </Button>
+          ) : (
+            // Regular task controls - reordered: Reset | Play | Done
+            <>
+              {/* Reset button - left */}
+              <Button
+                onClick={handleReset}
+                variant="secondary"
+                size="sm"
+                disabled={!task}
+                className={`px-3 py-1.5 rounded-md transition-colors text-xs ${
+                  task
+                    ? "bg-gray-500 text-white hover:bg-gray-600"
+                    : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                }`}
+                data-testid="button-reset"
+              >
+                <RotateCcw className="w-3 h-3 mr-1" />
+                Reset
+              </Button>
+
+              {/* Play/Pause button - center */}
+              {task && !(shouldShowPlayButton || timer.state.isPaused || !timer.state.isRunning) ? (
+                <Button
+                  onClick={handleTimerPause}
+                  size="sm"
+                  className="px-3 py-1.5 bg-secondary text-white rounded-md hover:bg-blue-700 transition-colors text-xs"
+                  data-testid="button-pause"
+                >
+                  <Pause className="w-3 h-3 mr-1" />
+                  Pause
+                </Button>
+              ) : (
+                <Button
+                  onClick={handleTimerStart}
+                  size="sm"
+                  disabled={!task}
+                  className={`px-3 py-1.5 rounded-md transition-colors text-xs ${
+                    task
+                      ? "bg-green-600 text-white hover:bg-green-700"
+                      : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                  }`}
+                  data-testid="button-play"
+                >
+                  <Play className="w-3 h-3 mr-1" />
+                  Play
+                </Button>
+              )}
+
+              {/* Done button - right */}
+              <Button
+                onClick={handleDoneClick}
+                size="sm"
+                disabled={!task}
+                className={`px-3 py-1.5 rounded-md transition-colors text-xs ${
+                  task
+                    ? "bg-blue-600 text-white hover:bg-blue-700"
+                    : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                }`}
+                data-testid="button-done"
+              >
+                <Check className="w-3 h-3 mr-1" />
+                Done
+              </Button>
+            </>
           )}
         </div>
 
-        {/* Control Buttons - only show when task exists */}
-        {task && (
-          <div className="flex justify-center gap-2 max-w-xs mx-auto">
-            {isBreakTask ? (
-              // Break task controls - only end break
-              <Button
-                onClick={() => onSkipTask()}
-                className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
-                data-testid="button-end-break"
-              >
-                <SkipForward className="w-4 h-4 mr-2" />
-                End Break
-              </Button>
-            ) : (
-              // Regular task controls
-              <>
-                {(shouldShowPlayButton || timer.state.isPaused || !timer.state.isRunning) ? (
-                  <Button
-                    onClick={handleTimerStart}
-                    size="sm"
-                    className="px-3 py-1.5 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-xs"
-                    data-testid="button-play"
-                  >
-                    <Play className="w-3 h-3 mr-1" />
-                    Play
-                  </Button>
-                ) : (
-                  <Button
-                    onClick={handleTimerPause}
-                    size="sm"
-                    className="px-3 py-1.5 bg-secondary text-white rounded-md hover:bg-blue-700 transition-colors text-xs"
-                    data-testid="button-pause"
-                  >
-                    <Pause className="w-3 h-3 mr-1" />
-                    Pause
-                  </Button>
-                )}
-                <Button
-                  onClick={handleReset}
-                  variant="secondary"
-                  size="sm"
-                  className="px-3 py-1.5 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors text-xs"
-                  data-testid="button-reset"
-                >
-                  <RotateCcw className="w-3 h-3 mr-1" />
-                  Reset
-                </Button>
-                <Button
-                  onClick={handleDoneClick}
-                  size="sm"
-                  className="px-3 py-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-xs"
-                  data-testid="button-done"
-                >
-                  <Check className="w-3 h-3 mr-1" />
-                  Done
-                </Button>
-              </>
-            )}
-          </div>
-        )}
-
-        {/* Small Later Button - less prominent - only show for non-break tasks */}
-        {task && !isBreakTask && (
-          <div className="flex justify-center mt-2">
-            <Button
-              onClick={handleSkip}
-              variant="ghost"
-              size="sm"
-              className="px-2 py-1 text-xs text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-              data-testid="button-skip"
-            >
-              Skip for Later
-            </Button>
-          </div>
-        )}
+        {/* Small Later Button - less prominent - show always but disabled when no task or break task */}
+        <div className="flex justify-center mt-2">
+          <Button
+            onClick={handleSkip}
+            variant="ghost"
+            size="sm"
+            disabled={!task || isBreakTask}
+            className={`px-2 py-1 text-xs transition-colors ${
+              task && !isBreakTask
+                ? "text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+                : "text-gray-300 cursor-not-allowed"
+            }`}
+            data-testid="button-skip"
+          >
+            Skip for Later
+          </Button>
+        </div>
       </div>
     </div>
   );
