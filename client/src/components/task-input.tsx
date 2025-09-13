@@ -45,15 +45,17 @@ export function TaskInput({ onAddTask }: TaskInputProps) {
       <div className="flex gap-3">
         <Input
           type="text"
-          placeholder="Enter task... (e.g., Review code 45m)"
+          placeholder="Enter Task"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyPress={handleKeyPress}
-          className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+          className="flex-1 px-4 py-4 text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+          data-testid="input-task"
         />
         <Button
           onClick={handleSubmit}
-          className="px-6 py-3 bg-primary text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+          className="px-6 py-4 bg-primary text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+          data-testid="button-add-task"
         >
           <Plus className="w-5 h-5" />
         </Button>
