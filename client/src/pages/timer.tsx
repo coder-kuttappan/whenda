@@ -70,6 +70,13 @@ export default function Timer() {
 
   const handleTaskComplete = () => {
     const isBreakTask = currentTask?.isBreak || false;
+
+    console.log('=== handleTaskComplete Debug ===');
+    console.log('isBreakTask:', isBreakTask);
+    console.log('autoPlay:', autoPlay);
+    console.log('queuedTasks.length:', queuedTasks.length);
+    console.log('currentTask:', currentTask?.title);
+
     if (isBreakTask) {
       setBreakStartTime(new Date());
       // For break tasks, always show transition (don't auto-continue)
@@ -78,7 +85,7 @@ export default function Timer() {
       // For regular tasks, check auto-play
       if (autoPlay && queuedTasks.length > 0) {
         // Auto proceed to next task (skip overtime entirely)
-        console.log('Auto-play enabled: proceeding to next task automatically');
+        console.log('✅ Auto-play enabled: proceeding to next task automatically');
         setShouldAutoStartNext(true);
 
         if (currentTask) {
@@ -91,6 +98,7 @@ export default function Timer() {
         }, 500);
       } else {
         // Show overtime window instead of transition modal
+        console.log('❌ Showing overtime window - autoPlay:', autoPlay, 'queuedTasks:', queuedTasks.length);
         setShowOvertimeWindow(true);
       }
     }
