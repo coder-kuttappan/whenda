@@ -13,6 +13,22 @@ export function useTimer({ initialDuration, onComplete, onTick }: UseTimerProps)
   const [isPaused, setIsPaused] = useState(false);
   const [isCountingUp, setIsCountingUp] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const onCompleteRef = useRef(onComplete);
+  const onTickRef = useRef(onTick);
+  const isCountingUpRef = useRef(false);
+
+  // Keep refs in sync with props
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+
+  useEffect(() => {
+    onTickRef.current = onTick;
+  }, [onTick]);
+
+  useEffect(() => {
+    isCountingUpRef.current = isCountingUp;
+  }, [isCountingUp]);
 
   const start = useCallback(() => {
     setIsRunning(true);
@@ -47,38 +63,38 @@ export function useTimer({ initialDuration, onComplete, onTick }: UseTimerProps)
     setTimeRemaining(prev => {
       const newTime = prev + additionalSeconds;
       // If we were counting up (overtime) and adding time makes it positive, stop counting up
-      if (isCountingUp && newTime > 0) {
+      if (isCountingUpRef.current && newTime > 0) {
         setIsCountingUp(false);
       }
       return newTime;
     });
-  }, [isCountingUp]);
+  }, []);
 
   // Timer logic
   useEffect(() => {
     if (isRunning && !isPaused) {
       intervalRef.current = setInterval(() => {
         setTimeRemaining(prev => {
-          if (!isCountingUp && prev > 0) {
+          if (!isCountingUpRef.current && prev > 0) {
             // Normal countdown
             const newTime = prev - 1;
             if (newTime <= 0) {
               audioManager.playCompletionSound();
               setIsCountingUp(true); // Start counting up after completion
-              onComplete(); // Only call onComplete once when transitioning
+              onCompleteRef.current(); // Only call onComplete once when transitioning
               return 0;
             }
-            
+
             // Play tick sound every minute for the last 5 minutes
             if (newTime <= 300 && newTime % 60 === 0) {
               audioManager.playTickSound();
             }
-            
-            onTick?.();
+
+            onTickRef.current?.();
             return newTime;
-          } else if (isCountingUp) {
+          } else if (isCountingUpRef.current) {
             // Count up mode (negative numbers represent overtime)
-            onTick?.();
+            onTickRef.current?.();
             return prev - 1; // Continue going negative
           }
           return prev;
@@ -94,7 +110,7 @@ export function useTimer({ initialDuration, onComplete, onTick }: UseTimerProps)
         clearInterval(intervalRef.current);
       }
     };
-  }, [isRunning, isPaused, isCountingUp, onComplete, onTick]);
+  }, [isRunning, isPaused]);
 
   // Reset when initialDuration changes
   useEffect(() => {

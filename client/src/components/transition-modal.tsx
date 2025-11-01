@@ -41,14 +41,17 @@ export function TransitionModal({
   const [overtimeSeconds, setOvertimeSeconds] = useState(0);
 
   useEffect(() => {
+    // Clean up any existing interval first
+    let interval: NodeJS.Timeout | null = null;
+
     if (isVisible && !autoPlay && !isBreakTask) {
       // Reset states when modal becomes visible
       setMicroBreakCountdown(10);
       setIsCountingUp(false);
       setOvertimeSeconds(0);
-      
+
       // Start 10-second micro break countdown
-      const interval = setInterval(() => {
+      interval = setInterval(() => {
         setMicroBreakCountdown((prev) => {
           if (prev <= 1) {
             // Switch to counting up when micro break ends
@@ -60,15 +63,21 @@ export function TransitionModal({
           return prev - 1;
         });
       }, 1000);
-
-      return () => clearInterval(interval);
     }
+
+    return () => {
+      if (interval) {
+        clearInterval(interval);
+      }
+    };
   }, [isVisible, autoPlay, isBreakTask]);
 
   // Counting up timer for overtime
   useEffect(() => {
+    let interval: NodeJS.Timeout | null = null;
+
     if (isVisible && isCountingUp) {
-      const interval = setInterval(() => {
+      interval = setInterval(() => {
         setOvertimeSeconds((prev) => {
           const newValue = prev + 1;
           // Update parent component with overtime seconds
@@ -78,9 +87,13 @@ export function TransitionModal({
           return newValue;
         });
       }, 1000);
-
-      return () => clearInterval(interval);
     }
+
+    return () => {
+      if (interval) {
+        clearInterval(interval);
+      }
+    };
   }, [isVisible, isCountingUp, onOvertimeUpdate]);
 
 

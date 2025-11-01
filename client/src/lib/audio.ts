@@ -2,12 +2,13 @@ class AudioManager {
   private audioContext: AudioContext | null = null;
   private isUserActivated: boolean = false;
   private isMuted: boolean = false;
+  private gestureListeners: Array<{ event: string; handler: () => void }> = [];
 
   constructor() {
     // Load mute preference from localStorage
     const stored = localStorage.getItem('timer-muted');
     this.isMuted = stored === 'true';
-    
+
     // Set up global user gesture detection
     this.setupUserGestureDetection();
   }
@@ -16,13 +17,23 @@ class AudioManager {
     const activateOnGesture = () => {
       if (!this.isUserActivated) {
         this.activateOnUserGesture();
+        // Clean up listeners after activation
+        this.cleanupGestureListeners();
       }
     };
 
     // Listen for any user interaction that can activate audio
     ['click', 'touchstart', 'keydown'].forEach(event => {
       document.addEventListener(event, activateOnGesture, { once: false });
+      this.gestureListeners.push({ event, handler: activateOnGesture });
     });
+  }
+
+  private cleanupGestureListeners(): void {
+    this.gestureListeners.forEach(({ event, handler }) => {
+      document.removeEventListener(event, handler);
+    });
+    this.gestureListeners = [];
   }
 
   private async activateOnUserGesture(): Promise<void> {

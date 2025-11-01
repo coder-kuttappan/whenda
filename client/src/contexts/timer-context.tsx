@@ -52,6 +52,8 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const onCompleteRef = useRef<(() => void) | undefined>(undefined);
   const hasCompletedRef = useRef(false);
+  const timerStartTimeRef = useRef<number | null>(null);
+  const totalPauseTimeRef = useRef<number>(0);
 
   // Cleanup function
   const cleanup = useCallback(() => {
@@ -63,13 +65,20 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
   // Timer actions - stable references
   const start = useCallback(() => {
-    setState(prev => ({
-      ...prev,
-      isRunning: true,
-      isPaused: false,
-      startTime: prev.startTime || Date.now(),
-      timerStartTime: prev.timerStartTime || Date.now(), // Track when timer first started
-    }));
+    const now = Date.now();
+    setState(prev => {
+      const newTimerStartTime = prev.timerStartTime || now;
+      timerStartTimeRef.current = newTimerStartTime;
+      totalPauseTimeRef.current = prev.totalPauseTime;
+
+      return {
+        ...prev,
+        isRunning: true,
+        isPaused: false,
+        startTime: prev.startTime || now,
+        timerStartTime: newTimerStartTime, // Track when timer first started
+      };
+    });
   }, []);
 
   const pause = useCallback(() => {
@@ -85,14 +94,17 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   const resume = useCallback(() => {
     setState(prev => {
       // Add pause duration to total pause time
-      const pauseDuration = prev.pauseStartTime ? 
+      const pauseDuration = prev.pauseStartTime ?
         (Date.now() - prev.pauseStartTime) / 1000 : 0;
-      
+
+      const newTotalPauseTime = prev.totalPauseTime + pauseDuration;
+      totalPauseTimeRef.current = newTotalPauseTime;
+
       return {
         ...prev,
         isRunning: true,
         isPaused: false,
-        totalPauseTime: prev.totalPauseTime + pauseDuration,
+        totalPauseTime: newTotalPauseTime,
         pauseStartTime: null, // Clear pause tracking
       };
     });
@@ -100,6 +112,9 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
   const reset = useCallback((newDuration?: number) => {
     cleanup();
+    timerStartTimeRef.current = null;
+    totalPauseTimeRef.current = 0;
+
     setState(prev => ({
       ...prev,
       timeRemaining: newDuration || prev.currentTimerDuration,
@@ -113,15 +128,26 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       pauseStartTime: null, // Clear pause start
     }));
     hasCompletedRef.current = false;
-  }, []);
+  }, [cleanup]);
 
   const extend = useCallback((additionalMinutes: number) => {
+    // Validate input: prevent invalid values
+    if (!isFinite(additionalMinutes)) {
+      console.warn('Invalid extend value:', additionalMinutes);
+      return;
+    }
+
     setState(prev => {
-      const newTimeRemaining = prev.timeRemaining + (additionalMinutes * 60);
+      const additionalSeconds = additionalMinutes * 60;
+      const newTimeRemaining = prev.timeRemaining + additionalSeconds;
+      const newDuration = prev.currentTimerDuration + additionalSeconds;
+
+      // Prevent timer from going negative (though negative extensions are valid for reducing time)
+      // The final time remaining can be 0 or positive
       return {
         ...prev,
         timeRemaining: newTimeRemaining,
-        currentTimerDuration: prev.currentTimerDuration + (additionalMinutes * 60),
+        currentTimerDuration: Math.max(0, newDuration), // Duration should not go below 0
         overtimeStartTime: null, // Clear overtime state - back to normal countdown
       };
     });
@@ -131,21 +157,26 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   const initializeForTask = useCallback((task: Task, autoStart = false) => {
     cleanup();
     const durationInSeconds = task.duration * 60;
+    const now = autoStart ? Date.now() : null;
+
+    timerStartTimeRef.current = now;
+    totalPauseTimeRef.current = 0;
+
     setState({
       timeRemaining: durationInSeconds,
       isRunning: autoStart,
       isPaused: false,
-      startTime: autoStart ? Date.now() : null,
+      startTime: now,
       currentTimerDuration: durationInSeconds,
       totalTimeSpent: 0, // Always start with 0 accumulated time
       isBreakTask: task.isBreak || false,
       overtimeStartTime: null, // No overtime initially
-      timerStartTime: autoStart ? Date.now() : null, // Track when timer starts
+      timerStartTime: now, // Track when timer starts
       totalPauseTime: 0, // Start with no pause time
       pauseStartTime: null, // No pause initially
     });
     hasCompletedRef.current = false;
-  }, []);
+  }, [cleanup]);
 
   const updateTimeSpent = useCallback(() => {
     // Calculate total running time = elapsed time - pause time
@@ -195,9 +226,13 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
               setTimeout(onCompleteRef.current, 0);
             }
             // Calculate running time up to this point for overtime window
-            const elapsedTime = prev.timerStartTime ? (Date.now() - prev.timerStartTime) / 1000 : 0;
-            const runningTime = elapsedTime - prev.totalPauseTime;
-            
+            // Use refs to get the most current values
+            const timerStartTime = timerStartTimeRef.current;
+            const totalPauseTime = totalPauseTimeRef.current;
+
+            const elapsedTime = timerStartTime ? (Date.now() - timerStartTime) / 1000 : 0;
+            const runningTime = elapsedTime - totalPauseTime;
+
             return {
               ...prev,
               timeRemaining: 0,
@@ -218,7 +253,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     }, 1000);
 
     return cleanup;
-  }, [state.isRunning, state.isPaused]);
+  }, [state.isRunning, state.isPaused, cleanup]);
 
 
   const value: TimerContextValue = {

@@ -13,16 +13,34 @@ export function useTasks() {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
-        const parsedTasks = JSON.parse(stored).map((task: any) => ({
-          ...task,
-          createdAt: new Date(task.createdAt),
-          completedAt: task.completedAt ? new Date(task.completedAt) : undefined,
-          timeSpent: task.timeSpent || 0, // Handle existing tasks without timeSpent field
-        }));
+        const parsed = JSON.parse(stored);
+
+        // Validate that parsed data is an array
+        if (!Array.isArray(parsed)) {
+          console.warn("Invalid tasks data format in localStorage, expected array");
+          return;
+        }
+
+        const parsedTasks = parsed
+          .filter((task: any) => {
+            // Basic validation - must have required fields
+            return task && typeof task === 'object' && task.id && task.title && typeof task.duration === 'number';
+          })
+          .map((task: any) => ({
+            ...task,
+            createdAt: task.createdAt ? new Date(task.createdAt) : new Date(),
+            completedAt: task.completedAt ? new Date(task.completedAt) : undefined,
+            timeSpent: typeof task.timeSpent === 'number' ? task.timeSpent : 0,
+            completed: typeof task.completed === 'boolean' ? task.completed : false,
+            skippedCount: typeof task.skippedCount === 'number' ? task.skippedCount : 0,
+          }));
+
         setTasks(parsedTasks);
       }
     } catch (error) {
       console.warn("Could not load tasks from localStorage:", error);
+      // Clear corrupted data
+      localStorage.removeItem(STORAGE_KEY);
     }
   }, []);
 
@@ -188,11 +206,14 @@ export function useTasks() {
   const copyCompletedTasksAsMarkdown = () => {
     // Reverse the order for chronological display (oldest first, newest last)
     const reversedTasks = [...completedTasks].reverse();
-    
-    // Group tasks by day
+
+    // Group tasks by day - filter out tasks without completedAt
     const groupedTasks = reversedTasks.reduce((groups: { [key: string]: typeof completedTasks }, task) => {
-      if (!task.completedAt) return groups;
-      
+      // Skip tasks without valid completedAt
+      if (!task.completedAt || !(task.completedAt instanceof Date) || isNaN(task.completedAt.getTime())) {
+        return groups;
+      }
+
       const dayKey = task.completedAt.toLocaleDateString();
       if (!groups[dayKey]) {
         groups[dayKey] = [];
@@ -207,22 +228,31 @@ export function useTasks() {
       const taskLines = dayTasks.map(task => {
         const timeSpentText = `${Math.round(task.timeSpent)}min`;
         const plannedText = formatDuration(task.duration);
-        
-        // Calculate start and end times
-        const startTime = task.completedAt ? new Date(task.completedAt.getTime() - (task.timeSpent * 60 * 1000)) : null;
-        const endTime = task.completedAt;
-        const timeRange = startTime && endTime 
-          ? `${startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} → ${endTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-          : '';
-        
-        return `- ✓ ${task.title} - ${timeRange} - Planned: ${plannedText}, Actual: ${timeSpentText}`;
+
+        // Calculate start and end times - validate all inputs
+        let timeRange = '';
+        if (task.completedAt && task.completedAt instanceof Date && !isNaN(task.completedAt.getTime())) {
+          const timeSpentMs = (task.timeSpent || 0) * 60 * 1000;
+          const startTime = new Date(task.completedAt.getTime() - timeSpentMs);
+
+          // Validate start time is valid
+          if (!isNaN(startTime.getTime())) {
+            try {
+              timeRange = `${startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} → ${task.completedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+            } catch (e) {
+              timeRange = ''; // Fallback to empty if time formatting fails
+            }
+          }
+        }
+
+        return `- ✓ ${task.title}${timeRange ? ' - ' + timeRange : ''} - Planned: ${plannedText}, Actual: ${timeSpentText}`;
       });
-      
+
       return [dayHeader, ...taskLines].join('\n');
     });
-    
+
     const markdown = markdownSections.join('\n\n');
-    
+
     if (markdown.trim()) {
       navigator.clipboard.writeText(markdown);
       return markdown;
