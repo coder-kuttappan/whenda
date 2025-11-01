@@ -86,15 +86,31 @@ export function OvertimeWindow({
 
   const handleExtend = (minutes: number) => {
     // Calculate total time spent (countdown + overtime) before extending
-    const totalTimeSpent = (accumulatedTimeSpent + overtimeSeconds) / 60; // Convert to minutes
+    // Validate inputs to prevent NaN
+    const validAccumulatedTime = typeof accumulatedTimeSpent === 'number' && !isNaN(accumulatedTimeSpent)
+      ? accumulatedTimeSpent
+      : 0;
+    const validOvertimeSeconds = typeof overtimeSeconds === 'number' && !isNaN(overtimeSeconds)
+      ? overtimeSeconds
+      : 0;
+
+    const totalTimeSpent = (validAccumulatedTime + validOvertimeSeconds) / 60; // Convert to minutes
     onExtend(minutes, totalTimeSpent);
     // Don't cleanup here - parent will handle transition back to main timer
   };
 
   const handleComplete = () => {
     // accumulatedTimeSpent is the time spent during countdown
-    // overtimeSeconds is additional time spent in this overtime window  
-    const totalTimeSpent = (accumulatedTimeSpent + overtimeSeconds) / 60; // Convert to minutes
+    // overtimeSeconds is additional time spent in this overtime window
+    // Validate inputs to prevent NaN
+    const validAccumulatedTime = typeof accumulatedTimeSpent === 'number' && !isNaN(accumulatedTimeSpent)
+      ? accumulatedTimeSpent
+      : 0;
+    const validOvertimeSeconds = typeof overtimeSeconds === 'number' && !isNaN(overtimeSeconds)
+      ? overtimeSeconds
+      : 0;
+
+    const totalTimeSpent = (validAccumulatedTime + validOvertimeSeconds) / 60; // Convert to minutes
     cleanup();
     onComplete(totalTimeSpent);
   };

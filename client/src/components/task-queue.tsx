@@ -286,27 +286,31 @@ export function TaskQueue({ tasks, completedTasks, activeTaskEndTime, activeTask
   const handleEditSave = (taskId: string) => {
     let finalTitle = editTitle.trim();
     let finalDuration = parseDuration(editDuration);
-    
+
     // Check if title contains duration (like when creating tasks)
     const parsed = parseTimeFromText(editTitle);
-    if (parsed && parsed.taskTitle && parsed.duration > 0) {
-      finalTitle = parsed.taskTitle;
+    if (parsed && parsed.taskTitle && parsed.taskTitle.trim() && parsed.duration > 0) {
+      finalTitle = parsed.taskTitle.trim();
       finalDuration = parsed.duration;
     }
-    
+
     // Also check if duration field has natural language
     const durationParsed = parseTimeFromText(editDuration);
     if (durationParsed && durationParsed.duration > 0) {
       finalDuration = durationParsed.duration;
     }
-    
-    if (finalTitle && finalDuration > 0) {
+
+    // Validate: title must not be empty and duration must be positive
+    if (finalTitle && finalTitle.length > 0 && finalDuration > 0) {
       onUpdateTask(taskId, {
         title: finalTitle,
         duration: finalDuration
       });
+    } else {
+      // Show feedback that validation failed (could add a toast notification here)
+      console.warn('Task validation failed: title or duration invalid');
     }
-    
+
     setEditingTaskId(null);
     setEditTitle("");
     setEditDuration("");

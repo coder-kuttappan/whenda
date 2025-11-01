@@ -63,13 +63,17 @@ export function ActiveTimer({
       setIsShaking(true);
       onTaskComplete();
       setTimeout(() => setIsShaking(false), 500);
-      
-      // Trigger confetti
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
+
+      // Trigger confetti with error handling
+      try {
+        confetti({
+          particleCount: 100,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+      } catch (error) {
+        console.warn('Failed to trigger confetti animation:', error);
+      }
     });
 
     setShouldShowPlayButton(true); // Show play button by default
@@ -78,7 +82,7 @@ export function ActiveTimer({
   // Handle auto-start separately (this won't reinitialize the timer)
   useEffect(() => {
     if (!task) return;
-    
+
     const shouldAutoStart = task.isBreak || autoStart || task.autoStart;
     if (shouldAutoStart) {
       // Small delay to ensure timer is initialized
@@ -87,7 +91,7 @@ export function ActiveTimer({
         setShouldShowPlayButton(false);
       }, 10);
     }
-  }, [task?.id, autoStart]);
+  }, [task?.id, task?.isBreak, autoStart, timer]);
 
   // Handle extension amount from modal
   useEffect(() => {
@@ -176,14 +180,18 @@ export function ActiveTimer({
     if (onLogTimeSpent) {
       onLogTimeSpent(task.id, timeSpent);
     }
-    
-    // Confetti animation
-    confetti({
-      particleCount: 100,
-      spread: 70,
-      origin: { y: 0.6 }
-    });
-    
+
+    // Confetti animation with error handling
+    try {
+      confetti({
+        particleCount: 100,
+        spread: 70,
+        origin: { y: 0.6 }
+      });
+    } catch (error) {
+      console.warn('Failed to trigger confetti animation:', error);
+    }
+
     onTaskDone(task.id, timeSpent);
   };
 
