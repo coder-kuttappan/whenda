@@ -36,12 +36,21 @@ export default function Timer() {
 
   const [showTransition, setShowTransition] = useState(false);
   const [extendAmount, setExtendAmount] = useState(0);
-  const [autoPlay, setAutoPlay] = useState(false); // Default to false so users see micro break
+  const [autoPlay, setAutoPlay] = useState(() => {
+    // Load from localStorage, default to false
+    const stored = localStorage.getItem('timer-autoplay');
+    return stored === 'true';
+  });
   const [breakStartTime, setBreakStartTime] = useState<Date | null>(null);
   const [shouldAutoStartNext, setShouldAutoStartNext] = useState(false);
   const [isMuted, setIsMuted] = useState(audioManager.muted);
   const [, forceUpdate] = useState({});
   const [showOvertimeWindow, setShowOvertimeWindow] = useState(false);
+
+  // Save autoPlay preference to localStorage
+  useEffect(() => {
+    localStorage.setItem('timer-autoplay', String(autoPlay));
+  }, [autoPlay]);
 
   // Force re-render every second when there's an active task for dynamic queue updates
   useEffect(() => {
@@ -69,9 +78,17 @@ export default function Timer() {
       // For regular tasks, check auto-play
       if (autoPlay && queuedTasks.length > 0) {
         // Auto proceed to next task (skip overtime entirely)
+        console.log('Auto-play enabled: proceeding to next task automatically');
+        setShouldAutoStartNext(true);
+
         if (currentTask) {
           completeTask(currentTask.id);
         }
+
+        // Reset the auto-start flag after a short delay
+        setTimeout(() => {
+          setShouldAutoStartNext(false);
+        }, 500);
       } else {
         // Show overtime window instead of transition modal
         setShowOvertimeWindow(true);
