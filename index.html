@@ -9,6 +9,14 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png" />
     <link rel="apple-touch-icon" href="/icons/icon-180.png" />
     <title>Whenda</title>
+    <script>
+      // Apply the theme before first paint to avoid a flash of the wrong mode.
+      try {
+        var pref = localStorage.getItem("whenda.theme");
+        var dark = pref ? pref === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+        if (dark) document.documentElement.classList.add("dark");
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

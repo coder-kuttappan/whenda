@@ -21,34 +21,46 @@ function Pill({
   onClick,
   children,
   title,
+  accent = false,
 }: {
   onClick: () => void;
   children: React.ReactNode;
   title?: string;
+  accent?: boolean;
 }) {
+  const colors = accent
+    ? "bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-400"
+    : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-900 dark:bg-zinc-800/80 dark:text-zinc-300 dark:hover:bg-zinc-700 dark:hover:text-zinc-100";
   return (
     <button
       type="button"
       onClick={onClick}
       title={title}
-      className="inline-flex items-center gap-1.5 rounded-full bg-zinc-800/80 px-3.5 py-1.5 text-sm font-medium text-zinc-300 transition-colors hover:bg-zinc-700 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-emerald-400"
+      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-emerald-400 ${colors}`}
     >
       {children}
     </button>
   );
 }
 
+const CARD =
+  "rounded-3xl border border-zinc-200 bg-white shadow-xl shadow-zinc-900/5 dark:border-zinc-800/80 dark:bg-zinc-900/50 dark:shadow-black/30";
+
 export function TimerCard(props: TimerCardProps) {
   const { active, nextUp, now } = props;
 
   if (!active) {
     return (
-      <section className="rounded-3xl border border-zinc-800/80 bg-zinc-900/50 px-6 py-10 text-center shadow-xl shadow-black/30">
+      <section className={`${CARD} px-6 py-10 text-center`}>
         {nextUp ? (
           <>
             <p className="text-sm text-zinc-500">Up next</p>
-            <h2 className="mt-1 text-xl font-semibold text-zinc-100">{nextUp.title}</h2>
-            <p className="mt-1 text-sm text-zinc-400">{formatMin(nextUp.plannedMin)}</p>
+            <h2 className="mt-1 text-xl font-semibold text-zinc-900 dark:text-zinc-100">
+              {nextUp.title}
+            </h2>
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+              {formatMin(nextUp.plannedMin)}
+            </p>
             <button
               type="button"
               onClick={props.onStart}
@@ -61,7 +73,9 @@ export function TimerCard(props: TimerCardProps) {
           </>
         ) : (
           <>
-            <h2 className="text-xl font-semibold text-zinc-200">Nothing queued</h2>
+            <h2 className="text-xl font-semibold text-zinc-800 dark:text-zinc-200">
+              Nothing queued
+            </h2>
             <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-zinc-500">
               Add what you need to do below, with a time for each — Whenda counts you down through
               your day and tells you when you'll be done.
@@ -81,16 +95,19 @@ export function TimerCard(props: TimerCardProps) {
   const colorClass = overtime
     ? "text-red-500"
     : remSec <= 60
-      ? "text-red-400"
+      ? "text-red-500 dark:text-red-400"
       : remSec <= 300
-        ? "text-amber-400"
-        : "text-emerald-400";
+        ? "text-amber-500 dark:text-amber-400"
+        : "text-emerald-500 dark:text-emerald-400";
 
   const doneBy = !paused && !overtime && active.endsAt !== null;
 
   return (
-    <section className="rounded-3xl border border-zinc-800/80 bg-zinc-900/50 px-6 pb-7 pt-6 shadow-xl shadow-black/30">
-      <h2 className="truncate text-center text-lg font-semibold text-zinc-100" title={active.title}>
+    <section className={`${CARD} px-6 pb-7 pt-6`}>
+      <h2
+        className="truncate text-center text-lg font-semibold text-zinc-900 dark:text-zinc-100"
+        title={active.title}
+      >
         {active.title}
       </h2>
       <p className="mt-0.5 text-center text-xs text-zinc-500">
@@ -104,15 +121,23 @@ export function TimerCard(props: TimerCardProps) {
       </p>
 
       <div className="mt-4">
-        <Ring fraction={fraction} colorClass={paused ? "text-zinc-600" : colorClass} pulse={overtime && !paused}>
+        <Ring
+          fraction={fraction}
+          colorClass={paused ? "text-zinc-300 dark:text-zinc-600" : colorClass}
+          pulse={overtime && !paused}
+        >
           <span
             className={`tnums text-6xl font-bold tracking-tight ${
-              overtime ? "text-red-400" : paused ? "text-zinc-400" : "text-zinc-50"
+              overtime
+                ? "text-red-500 dark:text-red-400"
+                : paused
+                  ? "text-zinc-500 dark:text-zinc-400"
+                  : "text-zinc-900 dark:text-zinc-50"
             }`}
           >
             {overtime ? `+${formatClock(rem)}` : formatClock(rem)}
           </span>
-          <span className="mt-1 text-xs font-medium uppercase tracking-widest text-zinc-500">
+          <span className="mt-1 text-xs font-medium uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
             {paused ? "paused" : overtime ? "overtime" : "remaining"}
           </span>
         </Ring>
@@ -156,14 +181,14 @@ export function TimerCard(props: TimerCardProps) {
             </Pill>
           </div>
           <div className="mt-4 flex items-center justify-center gap-2">
-            <Pill onClick={props.onDone} title="Mark done and move to the next task">
-              <CheckIcon /> Done
+            <Pill onClick={props.onReset} title="Back to the full planned time">
+              Reset
             </Pill>
             <Pill onClick={props.onSkip} title="Move on without completing">
               <SkipIcon /> Skip
             </Pill>
-            <Pill onClick={props.onReset} title="Back to the full planned time">
-              Reset
+            <Pill accent onClick={props.onDone} title="Mark done and move to the next task">
+              <CheckIcon /> Done
             </Pill>
           </div>
         </>

@@ -45,17 +45,17 @@ export function TaskInput({ onAdd }: TaskInputProps) {
           onPaste={handlePaste}
           placeholder='Add a task…  e.g. "Write report 45m"'
           aria-label="Add a task"
-          className="min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-900/70 px-4 py-3 text-sm text-zinc-100 placeholder-zinc-600 transition-colors focus:border-emerald-500/60 focus:outline-none"
+          className="min-w-0 flex-1 rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm text-zinc-900 placeholder-zinc-400 transition-colors focus:border-emerald-500/60 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-100 dark:placeholder-zinc-600"
         />
         <button
           type="submit"
           disabled={!value.trim()}
-          className="rounded-xl bg-zinc-100 px-5 text-sm font-semibold text-zinc-900 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-30"
+          className="rounded-xl bg-zinc-900 px-5 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-30 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
         >
           Add
         </button>
       </div>
-      <p className="mt-2 px-1 text-xs text-zinc-600">
+      <p className="mt-2 px-1 text-xs text-zinc-400 dark:text-zinc-600">
         {flash ?? "No time given? Defaults to 25m. Paste a whole list to add many at once."}
       </p>
     </form>

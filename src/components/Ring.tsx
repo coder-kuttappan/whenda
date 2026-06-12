@@ -17,7 +17,14 @@ export function Ring({ fraction, colorClass, pulse = false, children }: RingProp
   return (
     <div className={`relative mx-auto aspect-square w-full max-w-72 ${colorClass}`}>
       <svg viewBox="0 0 300 300" className="h-full w-full -rotate-90">
-        <circle cx="150" cy="150" r={R} fill="none" strokeWidth="10" className="stroke-zinc-800" />
+        <circle
+          cx="150"
+          cy="150"
+          r={R}
+          fill="none"
+          strokeWidth="10"
+          className="stroke-zinc-200 dark:stroke-zinc-800"
+        />
         <circle
           cx="150"
           cy="150"

@@ -6,11 +6,12 @@ import { audio } from "./lib/audio";
 import { crossedCues } from "./lib/cues";
 import { notifyTimeUp, requestNotifyPermission } from "./lib/notify";
 import { formatClock } from "./lib/time";
+import { applyTheme, initialTheme, onSystemThemeChange, saveToggled, type Theme } from "./lib/theme";
 import { TimerCard } from "./components/TimerCard";
 import { TaskInput } from "./components/TaskInput";
 import { Queue } from "./components/Queue";
 import { Log } from "./components/Log";
-import { SoundOffIcon, SoundOnIcon } from "./components/icons";
+import { MoonIcon, SoundOffIcon, SoundOnIcon, SunIcon } from "./components/icons";
 
 type Tab = "timer" | "log";
 
@@ -19,6 +20,15 @@ export default function App() {
   const [now, setNow] = useState(() => Date.now());
   const [tab, setTab] = useState<Tab>("timer");
   const [muted, setMuted] = useState(audio.muted);
+
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+  useEffect(() => applyTheme(theme), [theme]);
+  useEffect(() => onSystemThemeChange(setTheme), []);
+  function toggleTheme() {
+    const next: Theme = theme === "dark" ? "light" : "dark";
+    saveToggled(next);
+    setTheme(next);
+  }
 
   useEffect(() => saveState(state), [state]);
 
@@ -39,10 +49,12 @@ export default function App() {
     };
   }, []);
 
-  const hasActive = state.active !== null;
+  // Tick while anything needs live times — a queue with no active task still
+  // shows wall-clock "done by" times, which would go stale without ticks.
+  const needsTicks = state.active !== null || state.queue.length > 0;
   useEffect(() => {
-    workerRef.current?.postMessage(hasActive ? "start" : "stop");
-  }, [hasActive]);
+    workerRef.current?.postMessage(needsTicks ? "start" : "stop");
+  }, [needsTicks]);
 
   // Audio cues + notification, driven by the remaining time crossing thresholds.
   const prevTickRef = useRef<{ id: string; sec: number } | null>(null);
@@ -93,33 +105,44 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen text-zinc-100">
+    <div className="min-h-screen text-zinc-900 dark:text-zinc-100">
       <div className="mx-auto max-w-xl px-4 pb-16 pt-8 sm:pt-12">
         <header className="mb-6 flex items-start justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-50">
-              Whenda<span className="text-emerald-400">.</span>
+            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+              Whenda<span className="text-emerald-500 dark:text-emerald-400">.</span>
             </h1>
             <p className="mt-0.5 text-xs text-zinc-500">when will I be done?</p>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
+              onClick={toggleTheme}
+              className="rounded-full p-2 text-zinc-500 transition-colors hover:bg-zinc-200 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+            </button>
+            <button
+              type="button"
               onClick={() => setMuted(audio.toggleMute())}
-              className="rounded-full p-2 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200"
+              className="rounded-full p-2 text-zinc-500 transition-colors hover:bg-zinc-200 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
               title={muted ? "Unmute sounds" : "Mute sounds"}
               aria-label={muted ? "Unmute sounds" : "Mute sounds"}
             >
               {muted ? <SoundOffIcon /> : <SoundOnIcon />}
             </button>
-            <nav className="flex rounded-full border border-zinc-800 bg-zinc-900/60 p-1 text-sm font-medium">
+            <nav className="flex rounded-full border border-zinc-200 bg-white p-1 text-sm font-medium dark:border-zinc-800 dark:bg-zinc-900/60">
               {(["timer", "log"] as const).map((t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => setTab(t)}
                   className={`rounded-full px-4 py-1.5 capitalize transition-colors ${
-                    tab === t ? "bg-zinc-100 text-zinc-900" : "text-zinc-400 hover:text-zinc-200"
+                    tab === t
+                      ? "bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900"
+                      : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
                   }`}
                 >
                   {t === "log" && state.log.length > 0 ? `Log · ${state.log.length}` : t}
@@ -162,7 +185,7 @@ export default function App() {
           <Log log={state.log} now={now} onClear={() => dispatch({ type: "clearLog" })} />
         )}
 
-        <footer className="mt-12 text-center text-xs text-zinc-700">
+        <footer className="mt-12 text-center text-xs text-zinc-400 dark:text-zinc-700">
           Everything stays in your browser — no account, no server.
         </footer>
       </div>
