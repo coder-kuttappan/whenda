@@ -13,6 +13,9 @@ export type Action =
   | { type: "reset"; now: number }
   | { type: "adjust"; deltaMin: number; now: number }
   | { type: "finishActive"; outcome: "done" | "skipped"; now: number; startNext: boolean }
+  | { type: "discardActive" }
+  | { type: "updateLogTitle"; id: string; title: string }
+  | { type: "deleteLogEntry"; id: string }
   | { type: "clearLog" };
 
 export const DEFAULT_MINUTES = 25;
@@ -51,6 +54,7 @@ function logFrom(active: ActiveTask, outcome: "done" | "skipped", now: number): 
     plannedMin: active.plannedMin,
     workedMs: workedMs(active, now),
     pausedMs: pausedMs(active, now),
+    startedAt: active.startedAt,
     finishedAt: now,
     outcome,
   };
@@ -183,6 +187,20 @@ export function reducer(state: AppState, action: Action): AppState {
       }
       return { ...state, active: null, log };
     }
+
+    case "discardActive":
+      return state.active ? { ...state, active: null } : state;
+
+    case "updateLogTitle":
+      return {
+        ...state,
+        log: state.log.map((e) =>
+          e.id === action.id && action.title.trim() ? { ...e, title: action.title.trim() } : e,
+        ),
+      };
+
+    case "deleteLogEntry":
+      return { ...state, log: state.log.filter((e) => e.id !== action.id) };
 
     case "clearLog":
       return { ...state, log: [] };

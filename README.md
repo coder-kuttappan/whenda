@@ -1,4 +1,6 @@
-# Whenda
+# When Da?
+
+*"When, da?"* — Malayalam-English for the question this app exists to answer.
 
 A task timer for people who struggle with time awareness. List what you need to do, estimate how long each thing takes, and Whenda counts you down through your day — task by task. It answers: **"When will I be done with all of this?"**
 

@@ -33,6 +33,8 @@ export interface LogEntry {
   plannedMin: number;
   workedMs: number;
   pausedMs: number;
+  /** When the task was started — used to surface idle gaps between tasks as breaks. Missing on entries logged before this field existed. */
+  startedAt?: number;
   finishedAt: number;
   outcome: "done" | "skipped";
 }

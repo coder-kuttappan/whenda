@@ -7,7 +7,7 @@ export function requestNotifyPermission(): void {
 export function notifyTimeUp(taskTitle: string): void {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   try {
-    const n = new Notification("Time's up — Whenda", {
+    const n = new Notification("Time's up — When Da?", {
       body: taskTitle,
       icon: "/icons/icon-192.png",
       tag: "whenda-timeup",

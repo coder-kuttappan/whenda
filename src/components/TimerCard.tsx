@@ -2,7 +2,7 @@ import type { ActiveTask, QueuedTask } from "../types";
 import { remainingMs } from "../types";
 import { formatClock, formatWallTime, formatMin } from "../lib/time";
 import { Ring } from "./Ring";
-import { PlayIcon, PauseIcon, CheckIcon, SkipIcon } from "./icons";
+import { PlayIcon, PauseIcon, CheckIcon, SkipIcon, XIcon } from "./icons";
 
 interface TimerCardProps {
   active: ActiveTask | null;
@@ -15,6 +15,7 @@ interface TimerCardProps {
   onAdjust: (deltaMin: number) => void;
   onDone: () => void;
   onSkip: () => void;
+  onDiscard: () => void;
 }
 
 function Pill({
@@ -103,9 +104,18 @@ export function TimerCard(props: TimerCardProps) {
   const doneBy = !paused && !overtime && active.endsAt !== null;
 
   return (
-    <section className={`${CARD} px-6 pb-7 pt-6`}>
+    <section className={`${CARD} relative px-6 pb-7 pt-6`}>
+      <button
+        type="button"
+        onClick={props.onDiscard}
+        className="absolute right-3.5 top-3.5 rounded-md p-1.5 text-zinc-300 transition-colors hover:bg-zinc-100 hover:text-red-500 dark:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-red-400"
+        title="Delete this task — removed without logging"
+        aria-label="Delete this task"
+      >
+        <XIcon />
+      </button>
       <h2
-        className="truncate text-center text-lg font-semibold text-zinc-900 dark:text-zinc-100"
+        className="truncate px-8 text-center text-lg font-semibold text-zinc-900 dark:text-zinc-100"
         title={active.title}
       >
         {active.title}

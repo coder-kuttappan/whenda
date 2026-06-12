@@ -77,7 +77,7 @@ export default function App() {
   useEffect(() => {
     const a = state.active;
     if (!a) {
-      document.title = "Whenda";
+      document.title = "When Da?";
       return;
     }
     const rem = remainingMs(a, now);
@@ -110,7 +110,7 @@ export default function App() {
         <header className="mb-6 flex items-start justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-              Whenda<span className="text-emerald-500 dark:text-emerald-400">.</span>
+              When Da<span className="text-emerald-500 dark:text-emerald-400">?</span>
             </h1>
             <p className="mt-0.5 text-xs text-zinc-500">when will I be done?</p>
           </div>
@@ -169,6 +169,10 @@ export default function App() {
               onSkip={() =>
                 dispatch({ type: "finishActive", outcome: "skipped", now: Date.now(), startNext: true })
               }
+              onDiscard={() => {
+                if (window.confirm("Delete this task? It won't appear in the log."))
+                  dispatch({ type: "discardActive" });
+              }}
             />
             <TaskInput onAdd={(tasks) => dispatch({ type: "addTasks", tasks })} />
             <Queue
@@ -182,7 +186,13 @@ export default function App() {
             />
           </>
         ) : (
-          <Log log={state.log} now={now} onClear={() => dispatch({ type: "clearLog" })} />
+          <Log
+            log={state.log}
+            now={now}
+            onRename={(id, title) => dispatch({ type: "updateLogTitle", id, title })}
+            onDelete={(id) => dispatch({ type: "deleteLogEntry", id })}
+            onClear={() => dispatch({ type: "clearLog" })}
+          />
         )}
 
         <footer className="mt-12 text-center text-xs text-zinc-400 dark:text-zinc-700">
