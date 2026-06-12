@@ -179,7 +179,7 @@ export function Queue(props: QueueProps) {
               } ${overIndex === qi && dragIndex !== qi ? "border-t-2 border-t-emerald-400" : ""}`}
             >
               <span
-                className="cursor-grab text-zinc-300 group-hover:text-zinc-400 dark:text-zinc-700 dark:group-hover:text-zinc-500"
+                className="cursor-grab text-zinc-300 group-hover:text-zinc-400 dark:text-zinc-600 dark:group-hover:text-zinc-400"
                 title="Drag to reorder"
               >
                 <GripIcon />
@@ -198,7 +198,7 @@ export function Queue(props: QueueProps) {
               <EditableDuration task={task} onUpdate={props.onUpdate} />
               <span
                 className={`tnums hidden w-20 shrink-0 text-right text-xs sm:block ${
-                  split ? "text-amber-600 dark:text-amber-400" : "text-zinc-400 dark:text-zinc-600"
+                  split ? "text-amber-600 dark:text-amber-400" : "text-zinc-500 dark:text-zinc-400"
                 }`}
                 title={
                   split

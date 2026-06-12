@@ -1,4 +1,4 @@
-export type CueSound = "soft" | "warn" | "urgent" | "chime" | "nudge";
+export type CueSound = "soft" | "warn" | "urgent" | "chime" | "nudge" | "alarm";
 
 /**
  * Web Audio beeps, synthesized — no audio files. The AudioContext can only be
@@ -59,9 +59,14 @@ class AudioManager {
           this.tone(ctx, 660, t + 0.25, 0.4, 0.3);
           this.tone(ctx, 520, t + 0.5, 0.7, 0.3);
           break;
-        case "nudge": // overtime reminder — low double knock
-          this.tone(ctx, 330, t, 0.2, 0.3);
-          this.tone(ctx, 330, t + 0.3, 0.2, 0.3);
+        case "nudge": // overtime reminder — insistent double knock
+          this.tone(ctx, 440, t, 0.2, 0.35);
+          this.tone(ctx, 440, t + 0.28, 0.2, 0.35);
+          break;
+        case "alarm": // deep overtime — three rising beeps
+          this.tone(ctx, 880, t, 0.15, 0.4);
+          this.tone(ctx, 990, t + 0.2, 0.15, 0.4);
+          this.tone(ctx, 1100, t + 0.4, 0.25, 0.4);
           break;
       }
     } catch {

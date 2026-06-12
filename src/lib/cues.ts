@@ -37,9 +37,13 @@ export function crossedCues(prevSec: number, nowSec: number): CueSound[] {
   const crossed = CUE_POINTS.filter((c) => nowSec <= c.sec && c.sec < prevSec);
   const out: CueSound[] = crossed.length > 0 ? [crossed[crossed.length - 1].sound] : [];
 
-  // Overtime: nudge each time another full minute over elapses.
-  if (nowSec < 0 && Math.floor(nowSec / 60) < Math.floor(Math.min(prevSec, 0) / 60)) {
-    out.push("nudge");
+  // Overtime escalates: a nudge each minute for the first 5 over,
+  // then a rising alarm every 30 seconds.
+  if (nowSec < 0) {
+    const step = nowSec >= -300 ? 60 : 30;
+    if (Math.floor(nowSec / step) < Math.floor(Math.min(prevSec, 0) / step)) {
+      out.push(nowSec >= -300 ? "nudge" : "alarm");
+    }
   }
   return out;
 }

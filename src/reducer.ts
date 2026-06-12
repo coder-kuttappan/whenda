@@ -18,6 +18,7 @@ export type Action =
   | { type: "removeBlock"; id: string }
   | { type: "updateLogTitle"; id: string; title: string }
   | { type: "deleteLogEntry"; id: string }
+  | { type: "clearLogBefore"; cutoff: number }
   | { type: "clearLog" };
 
 export const DEFAULT_MINUTES = 25;
@@ -213,6 +214,9 @@ export function reducer(state: AppState, action: Action): AppState {
 
     case "deleteLogEntry":
       return { ...state, log: state.log.filter((e) => e.id !== action.id) };
+
+    case "clearLogBefore":
+      return { ...state, log: state.log.filter((e) => e.finishedAt >= action.cutoff) };
 
     case "clearLog":
       return { ...state, log: [] };

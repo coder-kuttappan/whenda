@@ -4,14 +4,10 @@ export function requestNotifyPermission(): void {
   }
 }
 
-export function notifyTimeUp(taskTitle: string): void {
+export function notify(title: string, body: string, tag = "whenda"): void {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   try {
-    const n = new Notification("Time's up — When Da?", {
-      body: taskTitle,
-      icon: "/icons/icon-192.png",
-      tag: "whenda-timeup",
-    });
+    const n = new Notification(title, { body, icon: "/icons/icon-192.png", tag });
     n.onclick = () => {
       window.focus();
       n.close();
@@ -19,4 +15,8 @@ export function notifyTimeUp(taskTitle: string): void {
   } catch {
     // Some platforms restrict page-created notifications; audio covers us.
   }
+}
+
+export function notifyTimeUp(taskTitle: string): void {
+  notify("Time's up — When Da?", taskTitle, "whenda-timeup");
 }

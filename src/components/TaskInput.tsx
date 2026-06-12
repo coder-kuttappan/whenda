@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ClipboardEvent, FormEvent } from "react";
 import { formatMin, formatWallTime, parseBulk, parseTaskLine, parseTimeRange } from "../lib/time";
+import { LockIcon } from "./icons";
 
 interface TaskInputProps {
   onAdd: (tasks: { title: string; minutes: number | null }[]) => void;
@@ -20,6 +21,12 @@ function todayAt(minutesSinceMidnight: number): number {
 export function TaskInput({ onAdd, onAddBlocks, suggest }: TaskInputProps) {
   const [value, setValue] = useState("");
   const [flash, setFlash] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function insertBlockTemplate() {
+    setValue((v) => (v.trim() ? `${v.trim()} 3:30-4:15pm` : "School pickup 3:30-4:15pm"));
+    inputRef.current?.focus();
+  }
 
   const range = value.trim() ? parseTimeRange(value) : null;
   const parsed = !range && value.trim() ? parseTaskLine(value) : null;
@@ -86,6 +93,7 @@ export function TaskInput({ onAdd, onAddBlocks, suggest }: TaskInputProps) {
     <form onSubmit={handleSubmit} className="mt-6">
       <div className="flex gap-2">
         <input
+          ref={inputRef}
           type="text"
           value={value}
           onChange={(e) => setValue(e.target.value)}
@@ -95,6 +103,15 @@ export function TaskInput({ onAdd, onAddBlocks, suggest }: TaskInputProps) {
           className="min-w-0 flex-1 rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm text-zinc-900 placeholder-zinc-400 transition-colors focus:border-emerald-500/60 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-100 dark:placeholder-zinc-600"
         />
         <button
+          type="button"
+          onClick={insertBlockTemplate}
+          title="Lock a fixed commitment (meeting, pickup…) — fills in the format for you"
+          aria-label="Add a locked block"
+          className="rounded-xl border border-zinc-300 px-3 text-amber-600 transition-colors hover:border-amber-400 hover:bg-amber-500/10 dark:border-zinc-800 dark:text-amber-400 dark:hover:border-amber-500/50"
+        >
+          <LockIcon />
+        </button>
+        <button
           type="submit"
           disabled={!value.trim()}
           className="rounded-xl bg-zinc-900 px-5 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-30 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
@@ -102,7 +119,7 @@ export function TaskInput({ onAdd, onAddBlocks, suggest }: TaskInputProps) {
           Add
         </button>
       </div>
-      <p className="mt-2 px-1 text-xs text-zinc-400 dark:text-zinc-600">
+      <p className="mt-2 px-1 text-xs text-zinc-400 dark:text-zinc-500">
         {flash ??
           (range ? (
             <span className="text-amber-600 dark:text-amber-400">
@@ -115,7 +132,7 @@ export function TaskInput({ onAdd, onAddBlocks, suggest }: TaskInputProps) {
               {formatMin(suggestion.minutes)}. Adding with that.
             </span>
           ) : (
-            'No time? Defaults to 25m. Paste a list for many. Lock a commitment: "Pickup 3:30-4:15pm".'
+            "No time? Defaults to 25m. Paste a list for many. The 🔒 locks a fixed commitment."
           ))}
       </p>
     </form>

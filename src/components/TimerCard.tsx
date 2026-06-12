@@ -2,12 +2,22 @@ import type { ActiveTask, QueuedTask } from "../types";
 import { remainingMs } from "../types";
 import { formatClock, formatWallTime, formatMin } from "../lib/time";
 import { Ring } from "./Ring";
-import { PlayIcon, PauseIcon, CheckIcon, SkipIcon, XIcon, PipIcon } from "./icons";
+import { PlayIcon, PauseIcon, CheckIcon, SkipIcon, XIcon, PipIcon, LockIcon } from "./icons";
+
+export interface LiveBlockInfo {
+  id: string;
+  title: string;
+  startAt: number;
+  freeAt: number;
+}
 
 interface TimerCardProps {
   active: ActiveTask | null;
   nextUp: QueuedTask | null;
   now: number;
+  /** A locked block whose time range covers right now — it takes over the card. */
+  liveBlock: LiveBlockInfo | null;
+  onSkipBlock: (id: string) => void;
   /** Wall-clock finish projection for the active task, flowing around locked blocks. */
   projectedDoneAt: number | null;
   projectedSplit: boolean;
@@ -53,7 +63,53 @@ const CARD =
   "rounded-3xl border border-zinc-200 bg-white shadow-xl shadow-zinc-900/5 dark:border-zinc-800/80 dark:bg-zinc-900/50 dark:shadow-black/30";
 
 export function TimerCard(props: TimerCardProps) {
-  const { active, nextUp, now } = props;
+  const { active, nextUp, now, liveBlock } = props;
+
+  // A live block owns the card unless the user chose to keep working through it
+  // (in which case it was overridden upstream and liveBlock is null here).
+  if (liveBlock && (!active || active.status === "paused")) {
+    const blockRem = liveBlock.freeAt - now;
+    const fraction = blockRem / Math.max(1, liveBlock.freeAt - liveBlock.startAt);
+    return (
+      <section className={`${CARD} px-6 pb-7 pt-6`}>
+        <p className="flex items-center justify-center gap-1.5 text-center text-xs font-semibold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+          <LockIcon className="h-3.5 w-3.5" /> locked block
+        </p>
+        <h2
+          className="mt-1 truncate px-4 text-center text-lg font-semibold text-zinc-900 dark:text-zinc-100"
+          title={liveBlock.title}
+        >
+          {liveBlock.title}
+        </h2>
+        <p className="mt-0.5 text-center text-xs text-zinc-500 dark:text-zinc-400">
+          you're free at {formatWallTime(liveBlock.freeAt)}
+        </p>
+        <div className="mt-4">
+          <Ring fraction={fraction} colorClass="text-amber-500 dark:text-amber-400">
+            <span className="tnums text-6xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+              {formatClock(blockRem)}
+            </span>
+            <span className="mt-1 text-xs font-medium uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
+              until you're back
+            </span>
+          </Ring>
+        </div>
+        {active && (
+          <p className="mt-4 text-center text-xs text-zinc-500 dark:text-zinc-400">
+            “{active.title}” is paused — it'll be waiting when this ends.
+          </p>
+        )}
+        <div className="mt-4 flex items-center justify-center">
+          <Pill
+            onClick={() => props.onSkipBlock(liveBlock.id)}
+            title="This commitment isn't happening — remove it and get back to work"
+          >
+            <SkipIcon /> Skip this block
+          </Pill>
+        </div>
+      </section>
+    );
+  }
 
   if (!active) {
     return (
@@ -80,11 +136,15 @@ export function TimerCard(props: TimerCardProps) {
         ) : (
           <>
             <h2 className="text-xl font-semibold text-zinc-800 dark:text-zinc-200">
-              Nothing queued
+              Add what you need to do below.
             </h2>
-            <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-zinc-500">
-              Add what you need to do below, with a time for each — Whenda counts you down through
-              your day and tells you when you'll be done.
+            <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
+              When Da? tells you when you'll be done.
+            </p>
+            <p className="mx-auto mt-4 max-w-xs text-xs leading-relaxed text-zinc-400 dark:text-zinc-500">
+              Try <span className="font-medium text-zinc-500 dark:text-zinc-400">"Write report 45m"</span>{" "}
+              — or lock a fixed commitment:{" "}
+              <span className="font-medium text-zinc-500 dark:text-zinc-400">"Pickup 3:30-4:15pm"</span>
             </p>
           </>
         )}

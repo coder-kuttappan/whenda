@@ -4,8 +4,8 @@ import { loadState, saveState } from "./lib/storage";
 import { remainingMs } from "./types";
 import { audio } from "./lib/audio";
 import { crossedCues } from "./lib/cues";
-import { notifyTimeUp, requestNotifyPermission } from "./lib/notify";
-import { formatClock, formatMin } from "./lib/time";
+import { notify, notifyTimeUp, requestNotifyPermission } from "./lib/notify";
+import { formatClock, formatMin, formatWallTime } from "./lib/time";
 import { applyTheme, initialTheme, onSystemThemeChange, saveToggled, type Theme } from "./lib/theme";
 import { openPip, pipSupported, type PipHandles } from "./lib/pip";
 import { buildSchedule } from "./lib/schedule";
@@ -18,6 +18,32 @@ import { InstallBanner } from "./components/InstallBanner";
 import { MoonIcon, SoundOffIcon, SoundOnIcon, SunIcon } from "./components/icons";
 
 type Tab = "timer" | "log";
+
+/** Footer row showing whether time's-up alerts can actually fire, with a fix. */
+function NotifyStatus() {
+  const supported = typeof Notification !== "undefined";
+  const [perm, setPerm] = useState(supported ? Notification.permission : "denied");
+  if (!supported || perm === "granted") return null;
+  if (perm === "default") {
+    return (
+      <p>
+        <button
+          type="button"
+          onClick={async () => setPerm(await Notification.requestPermission())}
+          className="text-amber-600 underline decoration-dotted underline-offset-2 hover:text-amber-500 dark:text-amber-400"
+        >
+          Enable time's-up alerts
+        </button>
+      </p>
+    );
+  }
+  return (
+    <p className="text-amber-600/80 dark:text-amber-400/80">
+      Alerts are blocked — allow notifications for this site in your browser, and check System
+      Settings → Notifications.
+    </p>
+  );
+}
 
 export default function App() {
   const [state, dispatch] = useReducer(reducer, undefined, loadState);
@@ -77,9 +103,77 @@ export default function App() {
     prevTickRef.current = { id: a.id, sec };
   }, [now, state.active]);
 
-  // Tab title countdown — time awareness even when Whenda isn't the front tab.
+  // ----- Live block takeover -----
+  // A block whose range covers right now owns the timer card, auto-pauses
+  // work, and announces itself. The user can override ("start anyway") or
+  // skip the block entirely.
+  const overriddenRef = useRef<Set<string>>(new Set());
+  const announcedRef = useRef<Set<string>>(new Set());
+  const autoPausedRef = useRef<string | null>(null);
+
+  const covering = state.blocks
+    .filter((b) => b.startAt <= now && now < b.endAt && !overriddenRef.current.has(b.id))
+    .sort((a, b) => a.startAt - b.startAt);
+  const liveBlock =
+    covering.length > 0
+      ? {
+          id: covering[0].id,
+          title: covering[0].title,
+          startAt: covering[0].startAt,
+          freeAt: Math.max(...covering.map((b) => b.endAt)),
+        }
+      : null;
+
+  const prevLiveRef = useRef<string | null>(null);
+  useEffect(() => {
+    const cur = liveBlock?.id ?? null;
+    if (cur && !announcedRef.current.has(cur)) {
+      announcedRef.current.add(cur);
+      void audio.play("warn");
+      notify(liveBlock!.title, `Locked until ${formatWallTime(liveBlock!.freeAt)} — When Da?`, "whenda-block");
+      if (state.active?.status === "running") {
+        autoPausedRef.current = state.active.id;
+        dispatch({ type: "pause", now: Date.now() });
+      }
+    }
+    if (!cur && prevLiveRef.current) {
+      void audio.play("chime");
+      notify(
+        "Block over — When Da?",
+        state.active?.status === "paused"
+          ? `Resume "${state.active.title}"?`
+          : "Back to it?",
+        "whenda-block",
+      );
+    }
+    prevLiveRef.current = cur;
+  }, [liveBlock?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function skipBlock(id: string) {
+    dispatch({ type: "removeBlock", id });
+    if (state.active?.status === "paused" && autoPausedRef.current === state.active.id) {
+      dispatch({ type: "resume", now: Date.now() });
+    }
+    autoPausedRef.current = null;
+  }
+
+  /** Starting work during a live block needs a conscious choice. */
+  function confirmDuringBlock(): boolean {
+    if (!liveBlock) return true;
+    const ok = window.confirm(
+      `You're in "${liveBlock.title}" until ${formatWallTime(liveBlock.freeAt)}. Start anyway?`,
+    );
+    if (ok) for (const b of covering) overriddenRef.current.add(b.id);
+    return ok;
+  }
+
+  // Tab title countdown — time awareness even when When Da? isn't the front tab.
   useEffect(() => {
     const a = state.active;
+    if (liveBlock && (!a || a.status === "paused")) {
+      document.title = `🔒 ${formatClock(liveBlock.freeAt - now)} · ${liveBlock.title}`;
+      return;
+    }
     if (!a) {
       document.title = "When Da?";
       return;
@@ -87,7 +181,7 @@ export default function App() {
     const rem = remainingMs(a, now);
     const clock = rem < 0 ? `+${formatClock(rem)}` : formatClock(rem);
     document.title = a.status === "paused" ? `⏸ ${clock} · ${a.title}` : `${clock} · ${a.title}`;
-  }, [now, state.active]);
+  }, [now, state.active, liveBlock]);
 
   // Schedule: tasks flow around locked blocks; "all done by" includes both.
   const schedule = useMemo(
@@ -112,19 +206,23 @@ export default function App() {
   if (state.active) drift += Math.max(0, -remainingMs(state.active, now));
 
   function start() {
+    if (!confirmDuringBlock()) return;
     requestNotifyPermission();
     dispatch({ type: "startNext", now: Date.now() });
   }
 
   function promote(id: string) {
+    if (!confirmDuringBlock()) return;
     requestNotifyPermission();
     dispatch({ type: "promote", id, now: Date.now() });
   }
 
   function togglePauseResume() {
     const a = state.active;
-    if (a) dispatch({ type: a.status === "running" ? "pause" : "resume", now: Date.now() });
-    else if (state.queue.length > 0) start();
+    if (a) {
+      if (a.status === "paused" && !confirmDuringBlock()) return;
+      dispatch({ type: a.status === "running" ? "pause" : "resume", now: Date.now() });
+    } else if (state.queue.length > 0) start();
   }
 
   function finish(outcome: "done" | "skipped") {
@@ -239,7 +337,7 @@ export default function App() {
                       : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
                   }`}
                 >
-                  {t === "log" && state.log.length > 0 ? `Log · ${state.log.length}` : t}
+                  {t}
                 </button>
               ))}
             </nav>
@@ -254,11 +352,15 @@ export default function App() {
               active={state.active}
               nextUp={state.queue[0] ?? null}
               now={now}
+              liveBlock={liveBlock}
+              onSkipBlock={skipBlock}
               projectedDoneAt={schedule.activeDoneAt}
               projectedSplit={schedule.activeSplit}
               onStart={start}
               onPause={() => dispatch({ type: "pause", now: Date.now() })}
-              onResume={() => dispatch({ type: "resume", now: Date.now() })}
+              onResume={() => {
+                if (confirmDuringBlock()) dispatch({ type: "resume", now: Date.now() });
+              }}
               onReset={() => dispatch({ type: "reset", now: Date.now() })}
               onAdjust={(deltaMin) => dispatch({ type: "adjust", deltaMin, now: Date.now() })}
               onDone={() =>
@@ -292,7 +394,14 @@ export default function App() {
               suggest={(title) => suggestMinutes(title, state.log)}
             />
             <Queue
-              items={schedule.items}
+              items={
+                // The live block is the big card — no need to repeat it in the list.
+                liveBlock
+                  ? schedule.items.filter(
+                      (it) => it.kind !== "block" || it.block.id !== liveBlock.id,
+                    )
+                  : schedule.items
+              }
               taskCount={state.queue.length}
               finishAt={schedule.finishAt}
               onPromote={promote}
@@ -308,11 +417,13 @@ export default function App() {
             now={now}
             onRename={(id, title) => dispatch({ type: "updateLogTitle", id, title })}
             onDelete={(id) => dispatch({ type: "deleteLogEntry", id })}
+            onClearBefore={(cutoff) => dispatch({ type: "clearLogBefore", cutoff })}
             onClear={() => dispatch({ type: "clearLog" })}
           />
         )}
 
-        <footer className="mt-12 space-y-1 text-center text-xs text-zinc-400 dark:text-zinc-700">
+        <footer className="mt-12 space-y-1 text-center text-xs text-zinc-400 dark:text-zinc-500">
+          <NotifyStatus />
           <p className="hidden sm:block">
             <kbd>space</kbd> pause/resume · <kbd>d</kbd> done · <kbd>s</kbd> skip
           </p>
