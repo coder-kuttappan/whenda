@@ -5,12 +5,15 @@ import { remainingMs } from "./types";
 import { audio } from "./lib/audio";
 import { crossedCues } from "./lib/cues";
 import { notifyTimeUp, requestNotifyPermission } from "./lib/notify";
-import { formatClock } from "./lib/time";
+import { formatClock, formatMin } from "./lib/time";
 import { applyTheme, initialTheme, onSystemThemeChange, saveToggled, type Theme } from "./lib/theme";
+import { openPip, pipSupported, type PipHandles } from "./lib/pip";
+import { suggestMinutes } from "./lib/suggest";
 import { TimerCard } from "./components/TimerCard";
 import { TaskInput } from "./components/TaskInput";
 import { Queue } from "./components/Queue";
 import { Log } from "./components/Log";
+import { InstallBanner } from "./components/InstallBanner";
 import { MoonIcon, SoundOffIcon, SoundOnIcon, SunIcon } from "./components/icons";
 
 type Tab = "timer" | "log";
@@ -94,6 +97,16 @@ export default function App() {
 
   const queueStartsAt = now + (state.active ? Math.max(0, remainingMs(state.active, now)) : 0);
 
+  // "Behind plan": today's actual-vs-planned drift across finished tasks,
+  // plus any overtime on the one running now.
+  const d = new Date(now);
+  const startOfToday = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  let drift = 0;
+  for (const e of state.log) {
+    if (e.finishedAt >= startOfToday) drift += e.workedMs - e.plannedMin * 60_000;
+  }
+  if (state.active) drift += Math.max(0, -remainingMs(state.active, now));
+
   function start() {
     requestNotifyPermission();
     dispatch({ type: "startNext", now: Date.now() });
@@ -103,6 +116,83 @@ export default function App() {
     requestNotifyPermission();
     dispatch({ type: "promote", id, now: Date.now() });
   }
+
+  function togglePauseResume() {
+    const a = state.active;
+    if (a) dispatch({ type: a.status === "running" ? "pause" : "resume", now: Date.now() });
+    else if (state.queue.length > 0) start();
+  }
+
+  function finish(outcome: "done" | "skipped") {
+    if (state.active)
+      dispatch({ type: "finishActive", outcome, now: Date.now(), startNext: true });
+  }
+
+  // Keyboard shortcuts: space pause/resume/start, d done, s skip.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        togglePauseResume();
+      } else if (e.key === "d") {
+        finish("done");
+      } else if (e.key === "s") {
+        finish("skipped");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  // Floating mini-timer (Document Picture-in-Picture, Chromium only).
+  const [pip, setPip] = useState<PipHandles | null>(null);
+  const pipActions = useRef({ pause: () => {}, done: () => {} });
+  pipActions.current.pause = togglePauseResume;
+  pipActions.current.done = () => finish("done");
+
+  async function togglePip() {
+    if (pip) {
+      pip.win.close();
+      setPip(null);
+      return;
+    }
+    try {
+      const handles = await openPip({
+        onPause: () => pipActions.current.pause(),
+        onDone: () => pipActions.current.done(),
+        onClosed: () => setPip(null),
+      });
+      setPip(handles);
+    } catch {
+      // User denied or the browser refused — nothing to do.
+    }
+  }
+
+  useEffect(() => {
+    if (!pip) return;
+    const a = state.active;
+    if (!a || pip.win.closed) {
+      pip.win.close();
+      setPip(null);
+      return;
+    }
+    const rem = remainingMs(a, now);
+    const over = rem < 0;
+    pip.titleEl.textContent = a.title;
+    pip.timeEl.textContent = `${over ? "+" : ""}${formatClock(rem)}`;
+    pip.timeEl.style.color =
+      a.status === "paused"
+        ? "#a1a1aa"
+        : over || rem <= 60_000
+          ? "#f87171"
+          : rem <= 300_000
+            ? "#fbbf24"
+            : "#fafafa";
+    pip.pauseBtn.innerHTML = a.status === "paused" ? "&#9654;" : "&#10074;&#10074;";
+  }, [pip, now, state.active]);
 
   return (
     <div className="min-h-screen text-zinc-900 dark:text-zinc-100">
@@ -152,6 +242,8 @@ export default function App() {
           </div>
         </header>
 
+        <InstallBanner />
+
         {tab === "timer" ? (
           <>
             <TimerCard
@@ -173,8 +265,25 @@ export default function App() {
                 if (window.confirm("Delete this task? It won't appear in the log."))
                   dispatch({ type: "discardActive" });
               }}
+              onPopOut={pipSupported && state.active ? togglePip : undefined}
             />
-            <TaskInput onAdd={(tasks) => dispatch({ type: "addTasks", tasks })} />
+            {Math.abs(drift) >= 5 * 60_000 && (
+              <p
+                className={`mt-3 text-center text-xs font-medium ${
+                  drift > 0
+                    ? "text-amber-600 dark:text-amber-400"
+                    : "text-emerald-600 dark:text-emerald-400"
+                }`}
+              >
+                {drift > 0
+                  ? `~${formatMin(Math.round(drift / 60_000))} behind your estimates today`
+                  : `~${formatMin(Math.round(-drift / 60_000))} ahead of your estimates today`}
+              </p>
+            )}
+            <TaskInput
+              onAdd={(tasks) => dispatch({ type: "addTasks", tasks })}
+              suggest={(title) => suggestMinutes(title, state.log)}
+            />
             <Queue
               queue={state.queue}
               queueStartsAt={queueStartsAt}
@@ -195,8 +304,11 @@ export default function App() {
           />
         )}
 
-        <footer className="mt-12 text-center text-xs text-zinc-400 dark:text-zinc-700">
-          Everything stays in your browser — no account, no server.
+        <footer className="mt-12 space-y-1 text-center text-xs text-zinc-400 dark:text-zinc-700">
+          <p className="hidden sm:block">
+            <kbd>space</kbd> pause/resume · <kbd>d</kbd> done · <kbd>s</kbd> skip
+          </p>
+          <p>Everything stays in your browser — no account, no server.</p>
         </footer>
       </div>
     </div>

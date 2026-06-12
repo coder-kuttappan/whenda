@@ -152,3 +152,21 @@ export function MoonIcon({ className = "h-5 w-5" }: IconProps) {
     </svg>
   );
 }
+
+export function PipIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect x="2" y="4" width="20" height="16" rx="2.5" />
+      <rect x="11.5" y="11.5" width="7.5" height="5.5" rx="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}

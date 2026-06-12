@@ -2,7 +2,7 @@ import type { ActiveTask, QueuedTask } from "../types";
 import { remainingMs } from "../types";
 import { formatClock, formatWallTime, formatMin } from "../lib/time";
 import { Ring } from "./Ring";
-import { PlayIcon, PauseIcon, CheckIcon, SkipIcon, XIcon } from "./icons";
+import { PlayIcon, PauseIcon, CheckIcon, SkipIcon, XIcon, PipIcon } from "./icons";
 
 interface TimerCardProps {
   active: ActiveTask | null;
@@ -16,6 +16,8 @@ interface TimerCardProps {
   onDone: () => void;
   onSkip: () => void;
   onDiscard: () => void;
+  /** Pop out the floating mini-timer. Undefined where the browser can't do it. */
+  onPopOut?: () => void;
 }
 
 function Pill({
@@ -105,6 +107,17 @@ export function TimerCard(props: TimerCardProps) {
 
   return (
     <section className={`${CARD} relative px-6 pb-7 pt-6`}>
+      {props.onPopOut && (
+        <button
+          type="button"
+          onClick={props.onPopOut}
+          className="absolute left-3.5 top-3.5 rounded-md p-1.5 text-zinc-300 transition-colors hover:bg-zinc-100 hover:text-zinc-600 dark:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
+          title="Pop out a floating mini-timer (stays on top of every window)"
+          aria-label="Pop out floating mini-timer"
+        >
+          <PipIcon />
+        </button>
+      )}
       <button
         type="button"
         onClick={props.onDiscard}

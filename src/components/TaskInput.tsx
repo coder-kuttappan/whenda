@@ -1,14 +1,19 @@
 import { useState } from "react";
 import type { ClipboardEvent, FormEvent } from "react";
-import { parseBulk, parseTaskLine } from "../lib/time";
+import { formatMin, parseBulk, parseTaskLine } from "../lib/time";
 
 interface TaskInputProps {
   onAdd: (tasks: { title: string; minutes: number | null }[]) => void;
+  /** Estimate memory: typical actual minutes for a previously-done title. */
+  suggest: (title: string) => { minutes: number; count: number } | null;
 }
 
-export function TaskInput({ onAdd }: TaskInputProps) {
+export function TaskInput({ onAdd, suggest }: TaskInputProps) {
   const [value, setValue] = useState("");
   const [flash, setFlash] = useState<string | null>(null);
+
+  const parsed = value.trim() ? parseTaskLine(value) : null;
+  const suggestion = parsed && parsed.minutes === null ? suggest(parsed.title) : null;
 
   function flashMsg(msg: string) {
     setFlash(msg);
@@ -17,9 +22,9 @@ export function TaskInput({ onAdd }: TaskInputProps) {
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    const parsed = parseTaskLine(value);
     if (!parsed) return;
-    onAdd([parsed]);
+    // No explicit time → past actuals for this exact title beat the 25m default.
+    onAdd([{ title: parsed.title, minutes: parsed.minutes ?? suggestion?.minutes ?? null }]);
     setValue("");
   }
 
@@ -56,7 +61,15 @@ export function TaskInput({ onAdd }: TaskInputProps) {
         </button>
       </div>
       <p className="mt-2 px-1 text-xs text-zinc-400 dark:text-zinc-600">
-        {flash ?? "No time given? Defaults to 25m. Paste a whole list to add many at once."}
+        {flash ??
+          (suggestion ? (
+            <span className="text-emerald-600 dark:text-emerald-400">
+              You've done this before — last {suggestion.count} times took ~
+              {formatMin(suggestion.minutes)}. Adding with that.
+            </span>
+          ) : (
+            "No time given? Defaults to 25m. Paste a whole list to add many at once."
+          ))}
       </p>
     </form>
   );
