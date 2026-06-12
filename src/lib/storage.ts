@@ -1,29 +1,35 @@
 import type { AppState } from "../types";
 
-const KEY = "whenda.v2";
+export const STORAGE_KEY = "whenda.v2";
 
-export function loadState(): AppState {
-  const empty: AppState = { queue: [], active: null, blocks: [], log: [] };
+/** Parse a raw localStorage value into app state, or null if invalid. */
+export function parseState(raw: string): AppState | null {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return empty;
     const parsed = JSON.parse(raw) as AppState;
-    if (!Array.isArray(parsed.queue) || !Array.isArray(parsed.log)) return empty;
+    if (!Array.isArray(parsed.queue) || !Array.isArray(parsed.log)) return null;
     return {
       queue: parsed.queue,
       active: parsed.active ?? null,
-      // Blocks are today-only: drop ones that are already over.
-      blocks: (parsed.blocks ?? []).filter((b) => b.endAt > Date.now()),
+      blocks: parsed.blocks ?? [],
       log: parsed.log,
     };
   } catch {
-    return empty;
+    return null;
   }
+}
+
+export function loadState(): AppState {
+  const empty: AppState = { queue: [], active: null, blocks: [], log: [] };
+  const raw = localStorage.getItem(STORAGE_KEY);
+  const parsed = raw ? parseState(raw) : null;
+  if (!parsed) return empty;
+  // Blocks are today-only: drop ones that are already over.
+  return { ...parsed, blocks: parsed.blocks.filter((b) => b.endAt > Date.now()) };
 }
 
 export function saveState(state: AppState): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Storage full or unavailable — keep running in memory.
   }

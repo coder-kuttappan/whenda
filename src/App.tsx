@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { reducer } from "./reducer";
-import { loadState, saveState } from "./lib/storage";
+import { loadState, parseState, saveState, STORAGE_KEY } from "./lib/storage";
 import { remainingMs } from "./types";
 import { audio } from "./lib/audio";
 import { crossedCues } from "./lib/cues";
@@ -62,6 +62,18 @@ export default function App() {
 
   useEffect(() => saveState(state), [state]);
 
+  // Another window (browser tab vs installed PWA) wrote to storage — adopt
+  // its state so deletes and edits can't resurrect across windows.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY || e.newValue === null) return;
+      const parsed = parseState(e.newValue);
+      if (parsed) dispatch({ type: "replaceState", state: parsed });
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   // Tick source: a Web Worker, so ticks keep coming in background tabs. The
   // tick only triggers a re-read of Date.now() — all time math is
   // timestamp-based, so a late tick still shows the correct time.
@@ -79,9 +91,10 @@ export default function App() {
     };
   }, []);
 
-  // Tick while anything needs live times — a queue with no active task still
-  // shows wall-clock "done by" times, which would go stale without ticks.
-  const needsTicks = state.active !== null || state.queue.length > 0;
+  // Tick while anything needs live times — queues and blocks show wall-clock
+  // times, and block takeovers must fire on time, even with no task running.
+  const needsTicks =
+    state.active !== null || state.queue.length > 0 || state.blocks.length > 0;
   useEffect(() => {
     workerRef.current?.postMessage(needsTicks ? "start" : "stop");
   }, [needsTicks]);
@@ -155,6 +168,26 @@ export default function App() {
       dispatch({ type: "resume", now: Date.now() });
     }
     autoPausedRef.current = null;
+  }
+
+  /**
+   * Adding a block whose range covers right now shouldn't ambush you:
+   * ask whether to lock in immediately. Declining still adds it (for the
+   * schedule and the record) but marks it overridden so it won't take over.
+   */
+  function addBlocks(blocks: { title: string; startAt: number; endAt: number }[]) {
+    const nowMs = Date.now();
+    const withIds = blocks.map((b) => ({ ...b, id: crypto.randomUUID() }));
+    for (const b of withIds) {
+      if (b.startAt <= nowMs && nowMs < b.endAt) {
+        const pauseNote = state.active?.status === "running" ? " and pause work" : "";
+        const lockIn = window.confirm(
+          `"${b.title}" is happening right now, until ${formatWallTime(b.endAt)}. Lock in${pauseNote}?`,
+        );
+        if (!lockIn) overriddenRef.current.add(b.id);
+      }
+    }
+    dispatch({ type: "addBlocks", blocks: withIds });
   }
 
   /** Starting work during a live block needs a conscious choice. */
@@ -390,18 +423,12 @@ export default function App() {
             )}
             <TaskInput
               onAdd={(tasks) => dispatch({ type: "addTasks", tasks })}
-              onAddBlocks={(blocks) => dispatch({ type: "addBlocks", blocks })}
+              onAddBlocks={addBlocks}
               suggest={(title) => suggestMinutes(title, state.log)}
             />
             <Queue
-              items={
-                // The live block is the big card — no need to repeat it in the list.
-                liveBlock
-                  ? schedule.items.filter(
-                      (it) => it.kind !== "block" || it.block.id !== liveBlock.id,
-                    )
-                  : schedule.items
-              }
+              items={schedule.items}
+              liveBlockId={liveBlock?.id ?? null}
               taskCount={state.queue.length}
               finishAt={schedule.finishAt}
               onPromote={promote}

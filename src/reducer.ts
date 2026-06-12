@@ -14,12 +14,13 @@ export type Action =
   | { type: "adjust"; deltaMin: number; now: number }
   | { type: "finishActive"; outcome: "done" | "skipped"; now: number; startNext: boolean }
   | { type: "discardActive" }
-  | { type: "addBlocks"; blocks: { title: string; startAt: number; endAt: number }[] }
+  | { type: "addBlocks"; blocks: { id?: string; title: string; startAt: number; endAt: number }[] }
   | { type: "removeBlock"; id: string }
   | { type: "updateLogTitle"; id: string; title: string }
   | { type: "deleteLogEntry"; id: string }
   | { type: "clearLogBefore"; cutoff: number }
-  | { type: "clearLog" };
+  | { type: "clearLog" }
+  | { type: "replaceState"; state: AppState };
 
 export const DEFAULT_MINUTES = 25;
 
@@ -195,9 +196,21 @@ export function reducer(state: AppState, action: Action): AppState {
       return state.active ? { ...state, active: null } : state;
 
     case "addBlocks": {
+      const isDuplicate = (b: { title: string; startAt: number; endAt: number }) =>
+        state.blocks.some(
+          (x) =>
+            x.title.toLowerCase() === b.title.trim().toLowerCase() &&
+            x.startAt === b.startAt &&
+            x.endAt === b.endAt,
+        );
       const blocks = action.blocks
-        .filter((b) => b.title.trim() && b.endAt > b.startAt)
-        .map((b) => ({ id: newId(), title: b.title.trim(), startAt: b.startAt, endAt: b.endAt }));
+        .filter((b) => b.title.trim() && b.endAt > b.startAt && !isDuplicate(b))
+        .map((b) => ({
+          id: b.id ?? newId(),
+          title: b.title.trim(),
+          startAt: b.startAt,
+          endAt: b.endAt,
+        }));
       return blocks.length === 0 ? state : { ...state, blocks: [...state.blocks, ...blocks] };
     }
 
@@ -220,5 +233,9 @@ export function reducer(state: AppState, action: Action): AppState {
 
     case "clearLog":
       return { ...state, log: [] };
+
+    // Another window wrote newer state to localStorage — adopt it wholesale.
+    case "replaceState":
+      return action.state;
   }
 }

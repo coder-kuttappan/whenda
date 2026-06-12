@@ -6,6 +6,8 @@ import { GripIcon, LockIcon, PlayIcon, XIcon } from "./icons";
 
 interface QueueProps {
   items: ScheduleItem[];
+  /** The block currently taking over the timer card, if any — marked "now" here. */
+  liveBlockId: string | null;
   taskCount: number;
   finishAt: number | null;
   onPromote: (id: string) => void;
@@ -138,6 +140,11 @@ export function Queue(props: QueueProps) {
                 <div className="min-w-0 flex-1 truncate text-sm text-zinc-700 dark:text-zinc-300">
                   {b.title}
                 </div>
+                {b.id === props.liveBlockId && (
+                  <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400">
+                    now
+                  </span>
+                )}
                 <span className="tnums shrink-0 text-xs font-medium text-amber-600 dark:text-amber-400">
                   {formatWallTime(b.startAt)} – {formatWallTime(b.endAt)}
                 </span>
