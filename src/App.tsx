@@ -1,0 +1,171 @@
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { reducer } from "./reducer";
+import { loadState, saveState } from "./lib/storage";
+import { remainingMs } from "./types";
+import { audio } from "./lib/audio";
+import { crossedCues } from "./lib/cues";
+import { notifyTimeUp, requestNotifyPermission } from "./lib/notify";
+import { formatClock } from "./lib/time";
+import { TimerCard } from "./components/TimerCard";
+import { TaskInput } from "./components/TaskInput";
+import { Queue } from "./components/Queue";
+import { Log } from "./components/Log";
+import { SoundOffIcon, SoundOnIcon } from "./components/icons";
+
+type Tab = "timer" | "log";
+
+export default function App() {
+  const [state, dispatch] = useReducer(reducer, undefined, loadState);
+  const [now, setNow] = useState(() => Date.now());
+  const [tab, setTab] = useState<Tab>("timer");
+  const [muted, setMuted] = useState(audio.muted);
+
+  useEffect(() => saveState(state), [state]);
+
+  // Tick source: a Web Worker, so ticks keep coming in background tabs. The
+  // tick only triggers a re-read of Date.now() — all time math is
+  // timestamp-based, so a late tick still shows the correct time.
+  const workerRef = useRef<Worker | null>(null);
+  useEffect(() => {
+    const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = () => setNow(Date.now());
+    workerRef.current = worker;
+    const onVisible = () => setNow(Date.now());
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      worker.terminate();
+      workerRef.current = null;
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+
+  const hasActive = state.active !== null;
+  useEffect(() => {
+    workerRef.current?.postMessage(hasActive ? "start" : "stop");
+  }, [hasActive]);
+
+  // Audio cues + notification, driven by the remaining time crossing thresholds.
+  const prevTickRef = useRef<{ id: string; sec: number } | null>(null);
+  useEffect(() => {
+    const a = state.active;
+    if (!a || a.status !== "running") {
+      prevTickRef.current = null;
+      return;
+    }
+    const sec = remainingMs(a, now) / 1000;
+    const prev = prevTickRef.current;
+    if (prev && prev.id === a.id) {
+      for (const cue of crossedCues(prev.sec, sec)) void audio.play(cue);
+      if (prev.sec > 0 && sec <= 0) notifyTimeUp(a.title);
+    }
+    prevTickRef.current = { id: a.id, sec };
+  }, [now, state.active]);
+
+  // Tab title countdown — time awareness even when Whenda isn't the front tab.
+  useEffect(() => {
+    const a = state.active;
+    if (!a) {
+      document.title = "Whenda";
+      return;
+    }
+    const rem = remainingMs(a, now);
+    const clock = rem < 0 ? `+${formatClock(rem)}` : formatClock(rem);
+    document.title = a.status === "paused" ? `⏸ ${clock} · ${a.title}` : `${clock} · ${a.title}`;
+  }, [now, state.active]);
+
+  const finishAt = useMemo(() => {
+    if (!state.active && state.queue.length === 0) return null;
+    let ms = state.active ? Math.max(0, remainingMs(state.active, now)) : 0;
+    ms += state.queue.reduce((sum, t) => sum + t.plannedMin * 60_000, 0);
+    return now + ms;
+  }, [state.active, state.queue, now]);
+
+  const queueStartsAt = now + (state.active ? Math.max(0, remainingMs(state.active, now)) : 0);
+
+  function start() {
+    requestNotifyPermission();
+    dispatch({ type: "startNext", now: Date.now() });
+  }
+
+  function promote(id: string) {
+    requestNotifyPermission();
+    dispatch({ type: "promote", id, now: Date.now() });
+  }
+
+  return (
+    <div className="min-h-screen text-zinc-100">
+      <div className="mx-auto max-w-xl px-4 pb-16 pt-8 sm:pt-12">
+        <header className="mb-6 flex items-start justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-zinc-50">
+              Whenda<span className="text-emerald-400">.</span>
+            </h1>
+            <p className="mt-0.5 text-xs text-zinc-500">when will I be done?</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMuted(audio.toggleMute())}
+              className="rounded-full p-2 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200"
+              title={muted ? "Unmute sounds" : "Mute sounds"}
+              aria-label={muted ? "Unmute sounds" : "Mute sounds"}
+            >
+              {muted ? <SoundOffIcon /> : <SoundOnIcon />}
+            </button>
+            <nav className="flex rounded-full border border-zinc-800 bg-zinc-900/60 p-1 text-sm font-medium">
+              {(["timer", "log"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setTab(t)}
+                  className={`rounded-full px-4 py-1.5 capitalize transition-colors ${
+                    tab === t ? "bg-zinc-100 text-zinc-900" : "text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  {t === "log" && state.log.length > 0 ? `Log · ${state.log.length}` : t}
+                </button>
+              ))}
+            </nav>
+          </div>
+        </header>
+
+        {tab === "timer" ? (
+          <>
+            <TimerCard
+              active={state.active}
+              nextUp={state.queue[0] ?? null}
+              now={now}
+              onStart={start}
+              onPause={() => dispatch({ type: "pause", now: Date.now() })}
+              onResume={() => dispatch({ type: "resume", now: Date.now() })}
+              onReset={() => dispatch({ type: "reset", now: Date.now() })}
+              onAdjust={(deltaMin) => dispatch({ type: "adjust", deltaMin, now: Date.now() })}
+              onDone={() =>
+                dispatch({ type: "finishActive", outcome: "done", now: Date.now(), startNext: true })
+              }
+              onSkip={() =>
+                dispatch({ type: "finishActive", outcome: "skipped", now: Date.now(), startNext: true })
+              }
+            />
+            <TaskInput onAdd={(tasks) => dispatch({ type: "addTasks", tasks })} />
+            <Queue
+              queue={state.queue}
+              queueStartsAt={queueStartsAt}
+              finishAt={finishAt}
+              onPromote={promote}
+              onRemove={(id) => dispatch({ type: "removeTask", id })}
+              onUpdate={(id, patch) => dispatch({ type: "updateTask", id, ...patch })}
+              onMove={(from, to) => dispatch({ type: "moveTask", from, to })}
+            />
+          </>
+        ) : (
+          <Log log={state.log} now={now} onClear={() => dispatch({ type: "clearLog" })} />
+        )}
+
+        <footer className="mt-12 text-center text-xs text-zinc-700">
+          Everything stays in your browser — no account, no server.
+        </footer>
+      </div>
+    </div>
+  );
+}
