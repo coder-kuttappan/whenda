@@ -39,9 +39,18 @@ export interface LogEntry {
   outcome: "done" | "skipped";
 }
 
+/** A fixed commitment today (meeting, pickup) that tasks must flow around. */
+export interface FixedBlock {
+  id: string;
+  title: string;
+  startAt: number;
+  endAt: number;
+}
+
 export interface AppState {
   queue: QueuedTask[];
   active: ActiveTask | null;
+  blocks: FixedBlock[];
   log: LogEntry[];
 }
 

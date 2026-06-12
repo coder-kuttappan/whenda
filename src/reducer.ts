@@ -14,6 +14,8 @@ export type Action =
   | { type: "adjust"; deltaMin: number; now: number }
   | { type: "finishActive"; outcome: "done" | "skipped"; now: number; startNext: boolean }
   | { type: "discardActive" }
+  | { type: "addBlocks"; blocks: { title: string; startAt: number; endAt: number }[] }
+  | { type: "removeBlock"; id: string }
   | { type: "updateLogTitle"; id: string; title: string }
   | { type: "deleteLogEntry"; id: string }
   | { type: "clearLog" };
@@ -183,13 +185,23 @@ export function reducer(state: AppState, action: Action): AppState {
       const log = [logFrom(a, action.outcome, action.now), ...state.log];
       if (action.startNext && state.queue.length > 0) {
         const [next, ...rest] = state.queue;
-        return { queue: rest, active: startTask(next, action.now), log };
+        return { ...state, queue: rest, active: startTask(next, action.now), log };
       }
       return { ...state, active: null, log };
     }
 
     case "discardActive":
       return state.active ? { ...state, active: null } : state;
+
+    case "addBlocks": {
+      const blocks = action.blocks
+        .filter((b) => b.title.trim() && b.endAt > b.startAt)
+        .map((b) => ({ id: newId(), title: b.title.trim(), startAt: b.startAt, endAt: b.endAt }));
+      return blocks.length === 0 ? state : { ...state, blocks: [...state.blocks, ...blocks] };
+    }
+
+    case "removeBlock":
+      return { ...state, blocks: state.blocks.filter((b) => b.id !== action.id) };
 
     case "updateLogTitle":
       return {

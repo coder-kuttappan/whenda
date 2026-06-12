@@ -8,6 +8,7 @@ import { notifyTimeUp, requestNotifyPermission } from "./lib/notify";
 import { formatClock, formatMin } from "./lib/time";
 import { applyTheme, initialTheme, onSystemThemeChange, saveToggled, type Theme } from "./lib/theme";
 import { openPip, pipSupported, type PipHandles } from "./lib/pip";
+import { buildSchedule } from "./lib/schedule";
 import { suggestMinutes } from "./lib/suggest";
 import { TimerCard } from "./components/TimerCard";
 import { TaskInput } from "./components/TaskInput";
@@ -88,14 +89,17 @@ export default function App() {
     document.title = a.status === "paused" ? `⏸ ${clock} · ${a.title}` : `${clock} · ${a.title}`;
   }, [now, state.active]);
 
-  const finishAt = useMemo(() => {
-    if (!state.active && state.queue.length === 0) return null;
-    let ms = state.active ? Math.max(0, remainingMs(state.active, now)) : 0;
-    ms += state.queue.reduce((sum, t) => sum + t.plannedMin * 60_000, 0);
-    return now + ms;
-  }, [state.active, state.queue, now]);
-
-  const queueStartsAt = now + (state.active ? Math.max(0, remainingMs(state.active, now)) : 0);
+  // Schedule: tasks flow around locked blocks; "all done by" includes both.
+  const schedule = useMemo(
+    () =>
+      buildSchedule(
+        state.queue,
+        state.blocks,
+        state.active ? Math.max(0, remainingMs(state.active, now)) : null,
+        now,
+      ),
+    [state.queue, state.blocks, state.active, now],
+  );
 
   // "Behind plan": today's actual-vs-planned drift across finished tasks,
   // plus any overtime on the one running now.
@@ -250,6 +254,8 @@ export default function App() {
               active={state.active}
               nextUp={state.queue[0] ?? null}
               now={now}
+              projectedDoneAt={schedule.activeDoneAt}
+              projectedSplit={schedule.activeSplit}
               onStart={start}
               onPause={() => dispatch({ type: "pause", now: Date.now() })}
               onResume={() => dispatch({ type: "resume", now: Date.now() })}
@@ -282,14 +288,16 @@ export default function App() {
             )}
             <TaskInput
               onAdd={(tasks) => dispatch({ type: "addTasks", tasks })}
+              onAddBlocks={(blocks) => dispatch({ type: "addBlocks", blocks })}
               suggest={(title) => suggestMinutes(title, state.log)}
             />
             <Queue
-              queue={state.queue}
-              queueStartsAt={queueStartsAt}
-              finishAt={finishAt}
+              items={schedule.items}
+              taskCount={state.queue.length}
+              finishAt={schedule.finishAt}
               onPromote={promote}
               onRemove={(id) => dispatch({ type: "removeTask", id })}
+              onRemoveBlock={(id) => dispatch({ type: "removeBlock", id })}
               onUpdate={(id, patch) => dispatch({ type: "updateTask", id, ...patch })}
               onMove={(from, to) => dispatch({ type: "moveTask", from, to })}
             />

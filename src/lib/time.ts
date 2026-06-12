@@ -47,6 +47,49 @@ export function parseTaskLine(line: string): { title: string; minutes: number | 
   return { title: text, minutes: null };
 }
 
+const TIME_TOKEN = String.raw`(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?`;
+const RANGE_RE = new RegExp(String.raw`^(.*\S)[\s,]+${TIME_TOKEN}\s*[-–—]\s*${TIME_TOKEN}$`, "i");
+
+/**
+ * Parse a fixed commitment: title + time range for today.
+ * "School pickup 3:30pm-4:15pm", "Standup 9:30-9:45am", "Call 15:30-16:15".
+ * Without am/pm the times are read as 24-hour. Returns minutes since midnight.
+ */
+export function parseTimeRange(
+  line: string,
+): { title: string; startMin: number; endMin: number } | null {
+  const m = line
+    .replace(/^\s*(?:[-*+]\s+)?(?:\[[ xX]\]\s+)?/, "")
+    .replace(/^\s*\d+[.)]\s+/, "")
+    .trim()
+    .match(RANGE_RE);
+  if (!m) return null;
+  const [, title, h1s, m1s, mer1raw, h2s, m2s, mer2raw] = m;
+  const h1 = parseInt(h1s, 10);
+  const h2 = parseInt(h2s, 10);
+  const min1 = m1s ? parseInt(m1s, 10) : 0;
+  const min2 = m2s ? parseInt(m2s, 10) : 0;
+  let mer1 = mer1raw?.toLowerCase() as "am" | "pm" | undefined;
+  const mer2 = mer2raw?.toLowerCase() as "am" | "pm" | undefined;
+  if (h1 > 23 || h2 > 23 || min1 > 59 || min2 > 59) return null;
+  if ((mer1 && h1 > 12) || (mer2 && h2 > 12)) return null;
+
+  const toMin = (h: number, mm: number, mer?: "am" | "pm") => {
+    if (mer === "pm" && h !== 12) h += 12;
+    if (mer === "am" && h === 12) h = 0;
+    return h * 60 + mm;
+  };
+  if (!mer1 && mer2) {
+    // "11:30-1:30pm" — start shares the meridiem unless that inverts the range.
+    mer1 = mer2;
+    if (toMin(h1, min1, mer1) >= toMin(h2, min2, mer2)) mer1 = mer2 === "pm" ? "am" : "pm";
+  }
+  const startMin = toMin(h1, min1, mer1);
+  const endMin = toMin(h2, min2, mer2);
+  if (endMin <= startMin) return null;
+  return { title: title.trim(), startMin, endMin };
+}
+
 /** Parse pasted text into multiple tasks (one per non-empty line). */
 export function parseBulk(text: string): { title: string; minutes: number | null }[] {
   return text

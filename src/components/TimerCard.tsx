@@ -8,6 +8,9 @@ interface TimerCardProps {
   active: ActiveTask | null;
   nextUp: QueuedTask | null;
   now: number;
+  /** Wall-clock finish projection for the active task, flowing around locked blocks. */
+  projectedDoneAt: number | null;
+  projectedSplit: boolean;
   onStart: () => void;
   onPause: () => void;
   onResume: () => void;
@@ -103,7 +106,7 @@ export function TimerCard(props: TimerCardProps) {
         ? "text-amber-500 dark:text-amber-400"
         : "text-emerald-500 dark:text-emerald-400";
 
-  const doneBy = !paused && !overtime && active.endsAt !== null;
+  const doneBy = !paused && !overtime && props.projectedDoneAt !== null;
 
   return (
     <section className={`${CARD} relative px-6 pb-7 pt-6`}>
@@ -139,7 +142,9 @@ export function TimerCard(props: TimerCardProps) {
           : overtime
             ? `planned ${formatMin(active.plannedMin)} — you're over`
             : doneBy
-              ? `done by ${formatWallTime(active.endsAt!)}`
+              ? `done by ${formatWallTime(props.projectedDoneAt!)}${
+                  props.projectedSplit ? " — around your locked blocks" : ""
+                }`
               : `planned ${formatMin(active.plannedMin)}`}
       </p>
 

@@ -170,3 +170,15 @@ export function PipIcon({ className = "h-4 w-4" }: IconProps) {
     </svg>
   );
 }
+
+export function LockIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path
+        fillRule="evenodd"
+        d="M12 2.5A4.5 4.5 0 0 0 7.5 7v3H7a2.5 2.5 0 0 0-2.5 2.5v7A2.5 2.5 0 0 0 7 22h10a2.5 2.5 0 0 0 2.5-2.5v-7A2.5 2.5 0 0 0 17 10h-.5V7A4.5 4.5 0 0 0 12 2.5Zm2.5 7.5V7a2.5 2.5 0 0 0-5 0v3h5Z"
+        clipRule="evenodd"
+      />
+    </svg>
+  );
+}
